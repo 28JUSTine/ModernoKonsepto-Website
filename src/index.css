@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f4f7ee;
+  --color-brand-100: #e6eed6;
+  --color-brand-200: #cddcb0;
+  --color-brand-300: #aec486;
+  --color-brand-400: #8eaa5c;
+  --color-brand-500: #75933a;
+  --color-brand-600: #5f7a2e;
+  --color-brand-700: #4b6124;
+  --color-brand-800: #3b4c1d;
+  --color-brand-900: #2b3715;
+
+  --color-ink: #1c1c1a;
+  --color-sand: #f6f3ee;
+
+  --animate-marquee: marquee 30s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium tracking-wide uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600;
+  }
+
+  .btn-dark {
+    @apply bg-ink text-white hover:bg-black focus-visible:outline-ink;
+  }
+
+  .btn-light {
+    @apply bg-white text-ink hover:bg-brand-50 focus-visible:outline-white;
+  }
+
+  .btn-outline {
+    @apply border border-current hover:bg-ink hover:text-white;
+  }
+
+  .input {
+    /* 16px on small screens stops iOS Safari from zooming in when an input is focused. */
+    @apply w-full rounded-md border border-neutral-300 bg-white px-4 py-3 text-base outline-none sm:text-sm transition placeholder:text-neutral-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-neutral-700;
+  }
+}

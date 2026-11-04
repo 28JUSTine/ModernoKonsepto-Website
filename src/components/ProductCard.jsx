@@ -1,0 +1,31 @@
+import { Link } from 'react-router'
+import Swatch from './Swatch'
+
+export default function ProductCard({ product }) {
+  const colors = product.colors?.map((c) => c.hex) ?? []
+
+  return (
+    <Link to={`/products/${product.slug}`} className="group flex flex-col">
+      <Swatch
+        image={product.image}
+        colors={colors}
+        alt={product.name}
+        className="aspect-square rounded-lg transition duration-300 group-hover:shadow-lg sm:aspect-[4/3]"
+      />
+      <div className="mt-3 flex-1 sm:mt-4">
+        <h3 className="text-sm leading-snug font-medium group-hover:text-brand-600 sm:text-base">{product.name}</h3>
+        <p className="mt-1 line-clamp-2 text-sm text-neutral-600 max-sm:hidden">{product.summary}</p>
+      </div>
+      {product.colors?.length > 0 && (
+        <div className="mt-2 flex items-center gap-1 sm:mt-3 sm:gap-1.5">
+          {product.colors.slice(0, 5).map((c) => (
+            <span key={c.name} title={c.name} className="size-3.5 rounded-full ring-1 ring-black/10 sm:size-4" style={{ background: c.hex }} />
+          ))}
+          <span className="ml-1 text-xs text-neutral-500">
+            {product.colors.length} {product.colors.length === 1 ? 'color' : 'colors'}
+          </span>
+        </div>
+      )}
+    </Link>
+  )
+}
