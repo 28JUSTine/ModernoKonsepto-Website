@@ -32,7 +32,7 @@ export default function Portfolio() {
               type="button"
               onClick={() => setSector(s)}
               className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${
-                s === sector ? 'border-brand-600 bg-brand-600 text-white' : 'border-neutral-300 hover:border-brand-600 hover:text-brand-600'
+                s === sector ? 'border-brand-500 bg-brand-500 text-ink' : 'border-neutral-300 hover:border-brand-500 hover:bg-brand-50'
               }`}
             >
               {s}
@@ -60,7 +60,7 @@ export default function Portfolio() {
                     <p className="mt-2 text-sm leading-relaxed text-neutral-600">{project.summary}</p>
                     <div className="mt-4 flex flex-wrap gap-2">
                       {project.products.map((slug) => (
-                        <Link key={slug} to={`/products/${slug}`} className="rounded-full bg-brand-50 px-3 py-1 text-xs text-brand-700 hover:bg-brand-100">
+                        <Link key={slug} to={`/products/${slug}`} className="rounded-full bg-brand-100 px-3 py-1 text-xs text-ink hover:bg-brand-200">
                           {productNames[slug] ?? slug}
                         </Link>
                       ))}

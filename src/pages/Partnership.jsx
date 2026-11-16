@@ -18,7 +18,7 @@ export default function Partnership() {
           <ul className="mt-6 space-y-4">
             {partner?.benefits.map((b) => (
               <li key={b} className="flex items-start gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500 text-ink">
                   <Check className="size-4" />
                 </span>
                 <span className="pt-0.5">{b}</span>

@@ -12,7 +12,7 @@ const NAV_LINKS = [
 ]
 
 const navClass = ({ isActive }) =>
-  `text-sm font-medium tracking-wider uppercase transition-colors hover:text-brand-600 ${isActive ? 'text-brand-600' : ''}`
+  `text-sm font-medium tracking-wider uppercase decoration-brand-500 decoration-2 underline-offset-8 transition-colors hover:underline ${isActive ? 'text-ink underline' : ''}`
 
 export default function Header() {
   const { categories } = useSite()
@@ -72,7 +72,7 @@ export default function Header() {
                   <li key={c.slug}>
                     <Link
                       to={`/products?category=${c.slug}`}
-                      className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm hover:bg-brand-50 hover:text-brand-700"
+                      className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm hover:bg-brand-100"
                     >
                       {c.name}
                       <span className="text-xs text-neutral-400">{c.product_count}</span>
@@ -80,7 +80,7 @@ export default function Header() {
                   </li>
                 ))}
                 <li className="mt-1 border-t border-neutral-100 pt-1">
-                  <Link to="/products" className="block rounded-md px-3 py-2.5 text-sm font-medium text-brand-600 hover:bg-brand-50">
+                  <Link to="/products" className="block rounded-md px-3 py-2.5 text-sm font-medium underline decoration-brand-500 decoration-2 underline-offset-4 hover:bg-brand-100">
                     View all products →
                   </Link>
                 </li>
@@ -140,9 +140,9 @@ export default function Header() {
           <div className="container-page flex flex-col gap-1 py-4">
             <NavLink to="/" end className={(s) => `${navClass(s)} py-2`}>Home</NavLink>
             <NavLink to="/products" end className={(s) => `${navClass(s)} py-2`}>All Products</NavLink>
-            <div className="mb-2 grid grid-cols-2 gap-1 border-l-2 border-brand-100 pl-4">
+            <div className="mb-2 grid grid-cols-2 gap-1 border-l-2 border-brand-500 pl-4">
               {categories.map((c) => (
-                <Link key={c.slug} to={`/products?category=${c.slug}`} className="py-1.5 text-sm text-neutral-600 hover:text-brand-600">
+                <Link key={c.slug} to={`/products?category=${c.slug}`} className="py-1.5 text-sm text-neutral-600 hover:text-ink">
                   {c.short_name}
                 </Link>
               ))}

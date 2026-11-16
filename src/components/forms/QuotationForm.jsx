@@ -60,8 +60,8 @@ export default function QuotationForm({ defaultProducts = '' }) {
       </Field>
 
       <div className="sm:col-span-2">
-        <label className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600 hover:border-brand-600">
-          <Paperclip className="size-4 shrink-0 text-brand-600" />
+        <label className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600 hover:border-brand-500">
+          <Paperclip className="size-4 shrink-0" />
           <span className={fileName ? 'min-w-0 truncate' : 'min-w-0'}>{fileName || 'Attach your floor plan or drawings (PDF, JPG, PNG, DWG — max 10 MB)'}</span>
           <input
             type="file"

@@ -10,7 +10,7 @@ export default function Features({ features = [] }) {
           const Icon = ICONS[f.icon] ?? Sparkles
           return (
             <div key={f.title} className="flex gap-4 rounded-2xl bg-white p-5 shadow-sm sm:p-6 md:block lg:p-8">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-100 text-brand-700 sm:size-12">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand-500 text-ink sm:size-12">
                 <Icon className="size-5 sm:size-6" />
               </span>
               <div>
