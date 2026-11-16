@@ -25,7 +25,7 @@ export default function Locate() {
     <>
       <PageHeader
         title="Store Locator"
-        description="Visit a showroom to see and feel our materials in person, or call ahead to reserve samples."
+        description="Visit a location to see and feel our materials in person."
         crumbs={[{ label: 'Locate' }]}
       />
       <section className="container-page py-8 sm:py-12">
@@ -52,12 +52,16 @@ export default function Locate() {
                         <MapPin className="mt-0.5 size-4 shrink-0" /> {store.address}, {store.city}
                       </p>
                     </button>
-                    <a href={`tel:${store.phone.replace(/\s/g, '')}`} className="mt-2 flex w-fit gap-2 text-sm text-neutral-600 hover:text-ink hover:underline hover:decoration-brand-500">
-                      <Phone className="mt-0.5 size-4 shrink-0" /> {store.phone}
-                    </a>
-                    <p className="mt-2 flex gap-2 text-sm text-neutral-600">
-                      <Clock className="mt-0.5 size-4 shrink-0" /> {store.hours}
-                    </p>
+                    {store.phone && (
+                      <a href={`tel:${store.phone.replace(/\s/g, '')}`} className="mt-2 flex w-fit gap-2 text-sm text-neutral-600 hover:text-ink hover:underline hover:decoration-brand-500">
+                        <Phone className="mt-0.5 size-4 shrink-0" /> {store.phone}
+                      </a>
+                    )}
+                    {store.hours && (
+                      <p className="mt-2 flex gap-2 text-sm text-neutral-600">
+                        <Clock className="mt-0.5 size-4 shrink-0" /> {store.hours}
+                      </p>
+                    )}
                   </li>
                 )
               })}
@@ -68,7 +72,7 @@ export default function Locate() {
                 <iframe
                   key={selected.slug}
                   title={`Map of ${selected.name}`}
-                  src={`https://www.google.com/maps?q=${encodeURIComponent(selected.map_query)}&output=embed`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(selected.map_query)}&z=16&output=embed`}
                   className="h-64 w-full sm:h-80 lg:h-auto lg:min-h-[420px] lg:flex-1"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
@@ -76,7 +80,7 @@ export default function Locate() {
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <p className="font-medium">{selected.name}</p>
                   <a
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selected.map_query)}`}
+                    href={selected.map_url ?? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selected.map_query)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="btn btn-primary"

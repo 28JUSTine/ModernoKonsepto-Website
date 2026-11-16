@@ -18,15 +18,29 @@ Do this for both repositories:
 - If a repo has no changes, skip it. Do not create an empty commit or an empty pull request.
 - Say which repo was skipped and why.
 
+## Before starting
+
+- Decide first whether the task will change files. A question or a reminder does not get a branch.
+- When it will change files, create one branch from `main` before editing. Do not work on `main`.
+- Give that task the next tracking code, `MK-` plus three digits. Use the same code in both repos when both change.
+- Branch name: `MK-003-short-slug`
+- Commit subject and pull request title: `MK-003: why the change was made`
+- Add the new code to the list below in the same commit.
+
+### Issued codes
+
+- MK-001 — Initial website and API (merged, both repos, pull request #1)
+- MK-002 — White, yellow, and black theme (frontend pull request #2)
+- MK-003 — Real store locations for the locator
+
 ## How to commit
 
-- Create a new branch from `main`. Do not commit directly to `main`.
 - Follow the git safety rules: no config changes, no force push, no `--no-verify`, no commit of secrets (`.env`, credentials).
-- One clear commit message that says why the change was made.
+- One clear commit message that says why the change was made, starting with the tracking code.
 
 ## Pull request
 
-- Open a pull request into `main` for every branch you just pushed.
+- Open a pull request into `main` for every branch you just pushed. Put the tracking code in the title and at the top of the description.
 - Always write a description: what changed, why, and how to check it.
 - Return the pull request URL.
 - `gh` may be missing on this machine. If it is, create the pull request with the GitHub API using the saved git credential. Do not ask the user to install anything first.
