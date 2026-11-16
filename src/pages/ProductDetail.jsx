@@ -54,6 +54,7 @@ function ProductDetail({ slug }) {
           <div>
             {category && <p className="inline-block rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold tracking-[0.25em] text-ink uppercase">{category.name}</p>}
             <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{product.name}</h1>
+            {product.price && <p className="mt-3 text-xl font-medium">{product.price}</p>}
             <p className="mt-3 text-base text-neutral-600 sm:mt-4 sm:text-lg">{product.summary}</p>
 
             {colors.length > 0 && (

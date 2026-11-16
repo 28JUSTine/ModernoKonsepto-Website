@@ -67,7 +67,7 @@ export default function Header() {
               Products <ChevronDown className="size-4 transition group-hover:rotate-180" />
             </NavLink>
             <div className="invisible absolute top-full left-0 pt-4 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <ul className="w-64 rounded-lg border border-neutral-200 bg-white p-2 shadow-xl">
+              <ul className="max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-neutral-200 bg-white p-2 shadow-xl">
                 {categories.map((c) => (
                   <li key={c.slug}>
                     <Link

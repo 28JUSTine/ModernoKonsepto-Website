@@ -32,6 +32,7 @@ Do this for both repositories:
 - MK-001 — Initial website and API (merged, both repos, pull request #1)
 - MK-002 — White, yellow, and black theme (frontend pull request #2)
 - MK-003 — Real store locations for the locator
+- MK-004 — Real catalog products from the latest product sheets
 
 ## How to commit
 
