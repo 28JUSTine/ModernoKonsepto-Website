@@ -14,6 +14,7 @@ export default function ProductCard({ product }) {
       />
       <div className="mt-3 flex-1 sm:mt-4">
         <h3 className="text-sm leading-snug font-medium decoration-brand-500 decoration-2 underline-offset-4 group-hover:underline sm:text-base">{product.name}</h3>
+        {product.price && <p className="mt-1 text-sm font-medium">{product.price}</p>}
         <p className="mt-1 line-clamp-2 text-sm text-neutral-600 max-sm:hidden">{product.summary}</p>
       </div>
       {product.colors?.length > 0 && (

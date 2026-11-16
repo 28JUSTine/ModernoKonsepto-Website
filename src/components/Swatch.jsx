@@ -11,7 +11,7 @@ export default function Swatch({ image, colors = [], alt = '', className = '', c
   return (
     <div className={`relative overflow-hidden bg-neutral-200 ${className}`}>
       {src ? (
-        <img src={src} alt={alt} loading="lazy" className="size-full object-cover" />
+        <img src={src} alt={alt} loading="lazy" className="size-full bg-neutral-100 object-contain" />
       ) : (
         <div
           role="img"
