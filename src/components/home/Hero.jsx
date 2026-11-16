@@ -33,8 +33,8 @@ export default function Hero({ slides = [] }) {
           >
             <div className="container-page grid grid-cols-1 items-center gap-8 pt-6 pb-24 sm:pt-10 lg:min-h-[560px] lg:grid-cols-2 lg:gap-10 lg:pt-16">
               <div className="relative z-10">
-                <p className="text-xs font-semibold tracking-[0.3em] text-brand-600 uppercase sm:tracking-[0.35em]">{slide.eyebrow}</p>
-                <h1 className="mt-3 text-4xl leading-[1.05] font-bold text-brand-700 uppercase sm:mt-4 sm:text-5xl lg:text-[3.5rem] xl:text-6xl">
+                <p className="inline-block rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold tracking-[0.25em] text-ink uppercase sm:tracking-[0.3em]">{slide.eyebrow}</p>
+                <h1 className="mt-3 text-4xl leading-[1.05] font-bold text-ink uppercase sm:mt-4 sm:text-5xl lg:text-[3.5rem] xl:text-6xl">
                   {slide.title}
                 </h1>
                 <p className="mt-4 max-w-md text-base text-neutral-600 sm:mt-5 sm:text-lg">{slide.subtitle}</p>
@@ -48,7 +48,7 @@ export default function Hero({ slides = [] }) {
                 </div>
               </div>
               <div className="relative order-first h-48 sm:h-56 lg:order-none lg:h-[420px]">
-                <div className="absolute -right-24 -bottom-24 hidden size-80 rounded-full bg-brand-200/60 lg:block" />
+                <div className="absolute -right-24 -bottom-24 hidden size-80 rounded-full bg-brand-300/70 lg:block" />
                 <div className="absolute inset-0 lg:left-12">
                   <Swatch colors={slide.swatch} alt={slide.eyebrow} className="size-full rounded-2xl shadow-xl lg:shadow-2xl" />
                 </div>
@@ -63,7 +63,7 @@ export default function Hero({ slides = [] }) {
 
       {count > 1 && (
         <div className="container-page absolute inset-x-0 bottom-6 z-10 flex items-center gap-3">
-          <button type="button" onClick={() => go(-1)} className="grid size-9 place-items-center rounded-full bg-white shadow hover:bg-brand-50" aria-label="Previous slide">
+          <button type="button" onClick={() => go(-1)} className="grid size-9 place-items-center rounded-full bg-white shadow hover:bg-brand-100" aria-label="Previous slide">
             <ChevronLeft className="size-4" />
           </button>
           {slides.map((slide, i) => (
@@ -71,11 +71,11 @@ export default function Hero({ slides = [] }) {
               key={slide.title}
               type="button"
               onClick={() => setIndex(i)}
-              className={`h-1.5 rounded-full transition-all ${i === index ? 'w-8 bg-brand-600' : 'w-4 bg-neutral-300'}`}
+              className={`h-1.5 rounded-full transition-all ${i === index ? 'w-8 bg-brand-500' : 'w-4 bg-neutral-300'}`}
               aria-label={`Go to slide ${i + 1}`}
             />
           ))}
-          <button type="button" onClick={() => go(1)} className="grid size-9 place-items-center rounded-full bg-white shadow hover:bg-brand-50" aria-label="Next slide">
+          <button type="button" onClick={() => go(1)} className="grid size-9 place-items-center rounded-full bg-white shadow hover:bg-brand-100" aria-label="Next slide">
             <ChevronRight className="size-4" />
           </button>
         </div>

@@ -1,0 +1,32 @@
+---
+description: After each task, commit and open a pull request in both repos when there are changes
+alwaysApply: true
+---
+
+# Commit and pull request after each task
+
+When a task is finished, commit and open a pull request so changes can be tracked and reverted.
+
+Do this for both repositories:
+
+- Frontend: `ModernoKonsepto-WebsitePrototype` (this repo)
+- Backend: `ModernoKonsepto-WebsitePrototype-backend` (sibling folder)
+
+## Only when there is something to commit
+
+- Check `git status` in each repo.
+- If a repo has no changes, skip it. Do not create an empty commit or an empty pull request.
+- Say which repo was skipped and why.
+
+## How to commit
+
+- Create a new branch from `main`. Do not commit directly to `main`.
+- Follow the git safety rules: no config changes, no force push, no `--no-verify`, no commit of secrets (`.env`, credentials).
+- One clear commit message that says why the change was made.
+
+## Pull request
+
+- Open a pull request into `main` for every branch you just pushed.
+- Always write a description: what changed, why, and how to check it.
+- Return the pull request URL.
+- `gh` may be missing on this machine. If it is, create the pull request with the GitHub API using the saved git credential. Do not ask the user to install anything first.

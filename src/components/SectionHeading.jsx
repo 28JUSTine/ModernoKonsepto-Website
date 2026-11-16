@@ -4,7 +4,7 @@ export default function SectionHeading({ eyebrow, title, description, align = 'c
   return (
     <div className={`max-w-2xl ${alignment}`}>
       {eyebrow && (
-        <p className={`text-xs font-semibold tracking-[0.3em] uppercase ${light ? 'text-brand-200' : 'text-brand-600'}`}>
+        <p className="inline-block rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold tracking-[0.25em] text-ink uppercase">
           {eyebrow}
         </p>
       )}

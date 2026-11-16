@@ -36,7 +36,7 @@ export default function Products() {
 
   const chip = (selected) =>
     `shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm transition ${
-      selected ? 'border-brand-600 bg-brand-600 text-white' : 'border-neutral-300 hover:border-brand-600 hover:text-brand-600'
+      selected ? 'border-brand-500 bg-brand-500 text-ink' : 'border-neutral-300 hover:border-brand-500 hover:bg-brand-50'
     }`
 
   return (
@@ -79,7 +79,7 @@ export default function Products() {
         {q && (
           <div className="mt-6 flex items-center gap-2 text-sm text-neutral-600">
             Showing results for <strong className="text-ink">“{q}”</strong>
-            <button type="button" onClick={() => update({ q: '' })} className="inline-flex items-center gap-1 text-brand-600 hover:underline">
+            <button type="button" onClick={() => update({ q: '' })} className="inline-flex items-center gap-1 text-ink underline decoration-brand-500 decoration-2 underline-offset-4">
               <X className="size-3.5" /> Clear
             </button>
           </div>

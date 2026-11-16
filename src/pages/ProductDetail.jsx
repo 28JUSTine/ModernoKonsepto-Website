@@ -31,13 +31,13 @@ function ProductDetail({ slug }) {
     <>
       <section className="container-page py-6 sm:py-10 lg:py-16">
         <nav aria-label="Breadcrumb" className="text-xs tracking-wider text-neutral-500 uppercase">
-          <Link to="/" className="hover:text-brand-600">Home</Link>
+          <Link to="/" className="hover:text-ink hover:underline hover:decoration-brand-500">Home</Link>
           <span className="mx-2">/</span>
-          <Link to="/products" className="hover:text-brand-600">Products</Link>
+          <Link to="/products" className="hover:text-ink hover:underline hover:decoration-brand-500">Products</Link>
           {category && (
             <>
               <span className="mx-2">/</span>
-              <Link to={`/products?category=${category.slug}`} className="hover:text-brand-600">{category.short_name}</Link>
+              <Link to={`/products?category=${category.slug}`} className="hover:text-ink hover:underline hover:decoration-brand-500">{category.short_name}</Link>
             </>
           )}
         </nav>
@@ -52,7 +52,7 @@ function ProductDetail({ slug }) {
           />
 
           <div>
-            {category && <p className="text-xs font-semibold tracking-[0.3em] text-brand-600 uppercase">{category.name}</p>}
+            {category && <p className="inline-block rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold tracking-[0.25em] text-ink uppercase">{category.name}</p>}
             <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{product.name}</h1>
             <p className="mt-3 text-base text-neutral-600 sm:mt-4 sm:text-lg">{product.summary}</p>
 
@@ -70,7 +70,7 @@ function ProductDetail({ slug }) {
                       title={c.name}
                       aria-label={c.name}
                       aria-pressed={i === colorIndex}
-                      className={`size-10 rounded-full ring-offset-2 transition ${i === colorIndex ? 'ring-2 ring-brand-600' : 'ring-1 ring-black/10 hover:ring-brand-300'}`}
+                      className={`size-10 rounded-full ring-offset-2 transition ${i === colorIndex ? 'ring-2 ring-ink' : 'ring-1 ring-black/10 hover:ring-brand-500'}`}
                       style={{ background: c.hex }}
                     />
                   ))}
@@ -91,7 +91,7 @@ function ProductDetail({ slug }) {
               <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {product.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
-                    <Check className="mt-0.5 size-4 shrink-0 text-brand-600" /> {f}
+                    <Check className="mt-0.5 size-4 shrink-0" /> {f}
                   </li>
                 ))}
               </ul>

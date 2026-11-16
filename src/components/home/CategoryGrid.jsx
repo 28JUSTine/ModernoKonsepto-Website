@@ -23,7 +23,7 @@ export default function CategoryGrid({ categories = [] }) {
                   {c.product_count} {c.product_count === 1 ? 'product' : 'products'}
                 </p>
               </div>
-              <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/15 backdrop-blur transition group-hover:bg-brand-600 sm:grid">
+              <span className="hidden size-10 shrink-0 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition group-hover:bg-brand-500 group-hover:text-ink sm:grid">
                 <ArrowUpRight className="size-5" />
               </span>
             </div>

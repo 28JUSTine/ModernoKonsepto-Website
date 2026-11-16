@@ -42,17 +42,17 @@ export default function Locate() {
                   <li
                     key={store.slug}
                     className={`rounded-2xl border p-5 transition sm:p-6 ${
-                      isSelected ? 'border-brand-600 bg-brand-50' : 'border-neutral-200 hover:border-brand-300'
+                      isSelected ? 'border-brand-500 bg-brand-50' : 'border-neutral-200 hover:border-brand-500'
                     }`}
                   >
                     <button type="button" onClick={() => selectStore(store.slug)} className="block w-full text-left" aria-pressed={isSelected}>
-                      <span className="text-xs font-semibold tracking-widest text-brand-600 uppercase">{store.type}</span>
+                      <span className="inline-block rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold tracking-widest text-ink uppercase">{store.type}</span>
                       <h2 className="mt-1 text-lg font-medium sm:text-xl">{store.name}</h2>
                       <p className="mt-3 flex gap-2 text-sm text-neutral-600">
                         <MapPin className="mt-0.5 size-4 shrink-0" /> {store.address}, {store.city}
                       </p>
                     </button>
-                    <a href={`tel:${store.phone.replace(/\s/g, '')}`} className="mt-2 flex w-fit gap-2 text-sm text-neutral-600 hover:text-brand-600">
+                    <a href={`tel:${store.phone.replace(/\s/g, '')}`} className="mt-2 flex w-fit gap-2 text-sm text-neutral-600 hover:text-ink hover:underline hover:decoration-brand-500">
                       <Phone className="mt-0.5 size-4 shrink-0" /> {store.phone}
                     </a>
                     <p className="mt-2 flex gap-2 text-sm text-neutral-600">

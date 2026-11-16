@@ -13,7 +13,7 @@ export default function ProductCard({ product }) {
         className="aspect-square rounded-lg transition duration-300 group-hover:shadow-lg sm:aspect-[4/3]"
       />
       <div className="mt-3 flex-1 sm:mt-4">
-        <h3 className="text-sm leading-snug font-medium group-hover:text-brand-600 sm:text-base">{product.name}</h3>
+        <h3 className="text-sm leading-snug font-medium decoration-brand-500 decoration-2 underline-offset-4 group-hover:underline sm:text-base">{product.name}</h3>
         <p className="mt-1 line-clamp-2 text-sm text-neutral-600 max-sm:hidden">{product.summary}</p>
       </div>
       {product.colors?.length > 0 && (

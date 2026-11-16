@@ -88,7 +88,7 @@ src/
 
 ## Customizing the design
 
-- **Brand colors and font:** edit the `@theme` block in `src/index.css`. The `brand-*` shades (olive green) are used throughout, so changing them re-themes the whole site.
+- **Brand colors and font:** edit the `@theme` block in `src/index.css`. The `brand-*` shades (yellow) are the accent; black (`ink`) and white carry the text and backgrounds.
 - **Logo:** `src/components/Logo.jsx` (currently a text-based "MK" mark; swap in an `<img>` when the real logo is ready).
 - **Navigation links:** `src/components/layout/Header.jsx` and `Footer.jsx`.
 - **Product images:** until real photos are added in the backend, products show a fluted color-swatch placeholder (`src/components/Swatch.jsx`).
