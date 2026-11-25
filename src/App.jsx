@@ -10,6 +10,7 @@ import Partnership from './pages/Partnership'
 import Quotation from './pages/Quotation'
 import Login from './pages/Login'
 import Signup from './pages/Signup'
+import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
 import RequireAdmin from './pages/admin/RequireAdmin'
 import AdminLayout from './pages/admin/AdminLayout'
@@ -18,6 +19,8 @@ import Materials from './pages/admin/Materials'
 import MaterialForm from './pages/admin/MaterialForm'
 import DeliveryFees from './pages/admin/DeliveryFees'
 import PaymentModes from './pages/admin/PaymentModes'
+import Orders from './pages/admin/Orders'
+import OrderForm from './pages/admin/OrderForm'
 
 export default function App() {
   return (
@@ -33,6 +36,7 @@ export default function App() {
         <Route path="quotation" element={<Quotation />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
+        <Route path="orders" element={<MyOrders />} />
         <Route element={<RequireAdmin />}>
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
@@ -41,6 +45,9 @@ export default function App() {
             <Route path="materials/:id" element={<MaterialForm />} />
             <Route path="delivery-fees" element={<DeliveryFees />} />
             <Route path="payment-modes" element={<PaymentModes />} />
+            <Route path="orders" element={<Orders />} />
+            <Route path="orders/new" element={<OrderForm />} />
+            <Route path="orders/:id" element={<OrderForm />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

@@ -108,6 +108,9 @@ export default function Header() {
           {user?.role === 'admin' && (
             <Link to="/admin" className="hidden text-sm font-medium lg:inline">Admin</Link>
           )}
+          {user?.role === 'buyer' && (
+            <Link to="/orders" className="hidden text-sm font-medium lg:inline">My orders</Link>
+          )}
           {user ? (
             <button type="button" onClick={() => logout()} className="hidden text-sm font-medium lg:inline">Log out</button>
           ) : (
@@ -159,6 +162,7 @@ export default function Header() {
             ))}
             <NavLink to="/partnership" className={(s) => `${navClass(s)} py-2`}>Partner With Us</NavLink>
             {user?.role === 'admin' && <NavLink to="/admin" className={(s) => `${navClass(s)} py-2`}>Admin</NavLink>}
+            {user?.role === 'buyer' && <NavLink to="/orders" className={(s) => `${navClass(s)} py-2`}>My orders</NavLink>}
             {user ? (
               <button type="button" onClick={() => logout()} className="py-2 text-left text-sm font-medium">Log out</button>
             ) : (

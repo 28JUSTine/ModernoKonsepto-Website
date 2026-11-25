@@ -1,0 +1,58 @@
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router'
+import PageHeader from '../components/PageHeader'
+import { ErrorMessage, Loading } from '../components/Status'
+import { useAuth } from '../context/AuthContext'
+import { useApi } from '../hooks/useApi'
+import { formatPesos } from '../lib/money'
+
+export default function MyOrders() {
+  const { user, loading } = useAuth()
+  const navigate = useNavigate()
+  const orders = useApi(user ? '/api/orders' : null)
+
+  useEffect(() => {
+    if (!loading && !user) navigate('/login', { state: { from: '/orders' } })
+  }, [loading, user, navigate])
+
+  return (
+    <>
+      <PageHeader title="My orders" description="Orders you placed while logged in." crumbs={[{ label: 'My orders' }]} />
+      <section className="container-page py-10">
+        {(loading || orders.loading) && <Loading />}
+        {orders.error && <ErrorMessage error={orders.error} />}
+        {orders.data && orders.data.length === 0 && (
+          <p className="text-neutral-600">You have not placed an order yet. Open a product, choose a quantity, and place an order.</p>
+        )}
+        {orders.data && orders.data.length > 0 && (
+          <div className="grid gap-4">
+            {orders.data.map((order) => (
+              <article key={order.id} className="rounded-2xl border border-neutral-200 p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-lg font-medium">{order.order_number}</h2>
+                  <p className="font-medium">{formatPesos(order.total)}</p>
+                </div>
+                <p className="mt-2 text-sm text-neutral-600">
+                  {order.page_name || 'Page not assigned yet'} · {order.payment_mode.name} · {order.delivery_mode.name}
+                  {order.municipality ? ` · ${order.municipality}` : ''}
+                </p>
+                <ul className="mt-3 text-sm">
+                  {order.items.map((item) => (
+                    <li key={item.material_id}>{item.quantity} × {item.name}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-sm text-neutral-600">{order.payment_mode.details}</p>
+                <a className="mt-4 inline-block text-sm font-medium underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/orders/${order.id}/delivery-receipt.pdf`}>
+                  Download delivery receipt
+                </a>
+              </article>
+            ))}
+          </div>
+        )}
+        <p className="mt-8 text-sm">
+          <Link to="/products" className="underline decoration-brand-500 decoration-2 underline-offset-4">Browse products</Link>
+        </p>
+      </section>
+    </>
+  )
+}
