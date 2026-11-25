@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowRight, Check } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import ProductCard from '../components/ProductCard'
+import ProductEstimate from '../components/ProductEstimate'
 import Swatch from '../components/Swatch'
 import { ErrorMessage, Loading } from '../components/Status'
 import NotFound from './NotFound'
@@ -79,12 +80,7 @@ function ProductDetail({ slug }) {
               </div>
             )}
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link to={`/quotation?product=${encodeURIComponent(product.name)}`} className="btn btn-primary">
-                Request a Quotation <ArrowRight className="size-4" />
-              </Link>
-              <Link to="/locate" className="btn btn-outline">Find a Store</Link>
-            </div>
+            <ProductEstimate sellingPrice={product.selling_price} returnPath={`/products/${slug}`} />
 
             <p className="mt-10 leading-relaxed text-neutral-700">{product.description}</p>
 

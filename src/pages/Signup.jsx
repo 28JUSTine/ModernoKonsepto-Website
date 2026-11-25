@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import Field from '../components/forms/Field'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext'
 export default function Signup() {
   const { signup } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -37,7 +38,7 @@ export default function Signup() {
     setSubmitting(true)
     try {
       await signup(body)
-      navigate('/')
+      navigate(location.state?.from || '/')
     } catch (err) {
       setErrors(err.fieldErrors ?? {})
       setFormError(err.message || 'Please check the highlighted fields.')

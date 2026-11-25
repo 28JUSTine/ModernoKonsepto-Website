@@ -53,7 +53,7 @@ export default function Login() {
             {submitting ? 'Logging in…' : 'Log in'}
           </button>
           <p className="text-sm text-neutral-600">
-            No account yet? <Link to="/signup" className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">Sign up</Link>
+            No account yet? <Link to="/signup" state={location.state} className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">Sign up</Link>
           </p>
         </form>
       </section>
