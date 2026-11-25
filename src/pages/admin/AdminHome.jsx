@@ -37,6 +37,7 @@ export default function AdminHome() {
           <li><Link to="/admin/delivery-fees" className="underline decoration-brand-500 decoration-2 underline-offset-4">Delivery fees</Link> — one fee per municipality</li>
           <li><Link to="/admin/payment-modes" className="underline decoration-brand-500 decoration-2 underline-offset-4">Payment modes</Link> — replace the mock GCash and bank details later</li>
           <li><Link to="/admin/orders" className="underline decoration-brand-500 decoration-2 underline-offset-4">Sales orders</Link> — record a sale and download the receipt or purchase order</li>
+          <li><Link to="/admin/reports" className="underline decoration-brand-500 decoration-2 underline-offset-4">Reports</Link> — sales and accounting, with Excel and PDF downloads</li>
         </ul>
       </section>
     </div>
