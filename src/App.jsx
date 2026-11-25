@@ -22,6 +22,10 @@ import PaymentModes from './pages/admin/PaymentModes'
 import Orders from './pages/admin/Orders'
 import OrderForm from './pages/admin/OrderForm'
 import Reports from './pages/admin/Reports'
+import Accounts from './pages/admin/Accounts'
+import AccountForm from './pages/admin/AccountForm'
+import Categories from './pages/admin/Categories'
+import SalesSetup from './pages/admin/SalesSetup'
 
 export default function App() {
   return (
@@ -41,11 +45,16 @@ export default function App() {
         <Route element={<RequireAdmin />}>
           <Route path="admin" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
+            <Route path="accounts" element={<Accounts />} />
+            <Route path="accounts/new" element={<AccountForm />} />
+            <Route path="accounts/:id" element={<AccountForm />} />
             <Route path="materials" element={<Materials />} />
             <Route path="materials/new" element={<MaterialForm />} />
             <Route path="materials/:id" element={<MaterialForm />} />
             <Route path="delivery-fees" element={<DeliveryFees />} />
+            <Route path="categories" element={<Categories />} />
             <Route path="payment-modes" element={<PaymentModes />} />
+            <Route path="sales-setup" element={<SalesSetup />} />
             <Route path="orders" element={<Orders />} />
             <Route path="orders/new" element={<OrderForm />} />
             <Route path="orders/:id" element={<OrderForm />} />
