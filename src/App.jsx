@@ -21,6 +21,7 @@ import DeliveryFees from './pages/admin/DeliveryFees'
 import PaymentModes from './pages/admin/PaymentModes'
 import Orders from './pages/admin/Orders'
 import OrderForm from './pages/admin/OrderForm'
+import Reports from './pages/admin/Reports'
 
 export default function App() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
             <Route path="orders" element={<Orders />} />
             <Route path="orders/new" element={<OrderForm />} />
             <Route path="orders/:id" element={<OrderForm />} />
+            <Route path="reports" element={<Reports />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
