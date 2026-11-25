@@ -34,6 +34,7 @@ Do this for both repositories:
 - MK-003 — Real store locations for the locator
 - MK-004 — Real catalog products from the latest product sheets
 - MK-005 — Database, accounts, and admin materials
+- MK-006 — Quantity total and delivery fee on the product page
 
 ## How to commit
 

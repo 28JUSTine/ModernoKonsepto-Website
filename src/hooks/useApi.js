@@ -5,7 +5,10 @@ export function useApi(path) {
   const [state, setState] = useState({ data: null, loading: true, error: null })
 
   useEffect(() => {
-    if (!path) return
+    if (!path) {
+      setState({ data: null, loading: false, error: null })
+      return
+    }
     const controller = new AbortController()
     setState((prev) => ({ ...prev, loading: true, error: null }))
 
