@@ -42,13 +42,22 @@ async function parseError(res) {
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, options)
+  const res = await fetch(`${API_BASE}${path}`, { credentials: 'include', ...options })
   if (!res.ok) throw await parseError(res)
+  if (res.status === 204) return null
   return res.json()
 }
 
 export function apiGet(path, { signal } = {}) {
   return request(path, { signal })
+}
+
+function jsonRequest(path, method, body) {
+  return request(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }
 
 export function apiPost(path, body) {
@@ -58,6 +67,14 @@ export function apiPost(path, body) {
     headers: isForm ? undefined : { 'Content-Type': 'application/json' },
     body: isForm ? body : JSON.stringify(body),
   })
+}
+
+export function apiPut(path, body) {
+  return jsonRequest(path, 'PUT', body)
+}
+
+export function apiDelete(path) {
+  return request(path, { method: 'DELETE' })
 }
 
 export function mediaUrl(path) {

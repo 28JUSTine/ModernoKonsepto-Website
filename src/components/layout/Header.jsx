@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { ChevronDown, Menu, Search, X } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 import { useSite } from '../../context/SiteContext'
 import Logo from '../Logo'
 
@@ -16,6 +17,7 @@ const navClass = ({ isActive }) =>
 
 export default function Header() {
   const { categories } = useSite()
+  const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -103,6 +105,14 @@ export default function Header() {
           >
             {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
+          {user?.role === 'admin' && (
+            <Link to="/admin" className="hidden text-sm font-medium lg:inline">Admin</Link>
+          )}
+          {user ? (
+            <button type="button" onClick={() => logout()} className="hidden text-sm font-medium lg:inline">Log out</button>
+          ) : (
+            <Link to="/login" className="hidden text-sm font-medium lg:inline">Log in</Link>
+          )}
           <Link to="/quotation" className="btn btn-primary hidden sm:inline-flex">
             Request Quotation
           </Link>
@@ -151,6 +161,15 @@ export default function Header() {
               <NavLink key={link.to} to={link.to} className={(s) => `${navClass(s)} py-2`}>{link.label}</NavLink>
             ))}
             <NavLink to="/partnership" className={(s) => `${navClass(s)} py-2`}>Partner With Us</NavLink>
+            {user?.role === 'admin' && <NavLink to="/admin" className={(s) => `${navClass(s)} py-2`}>Admin</NavLink>}
+            {user ? (
+              <button type="button" onClick={() => logout()} className="py-2 text-left text-sm font-medium">Log out</button>
+            ) : (
+              <>
+                <NavLink to="/login" className={(s) => `${navClass(s)} py-2`}>Log in</NavLink>
+                <NavLink to="/signup" className={(s) => `${navClass(s)} py-2`}>Sign up</NavLink>
+              </>
+            )}
             <Link to="/quotation" className="btn btn-primary mt-3 sm:hidden">Request Quotation</Link>
           </div>
         </nav>

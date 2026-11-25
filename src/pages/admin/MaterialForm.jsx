@@ -1,0 +1,162 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import Field from '../../components/forms/Field'
+import { ErrorMessage, Loading } from '../../components/Status'
+import { useApi } from '../../hooks/useApi'
+import { apiGet, apiPost, apiPut } from '../../lib/api'
+
+const EMPTY = {
+  name: '',
+  category_slug: '',
+  summary: '',
+  description: '',
+  price: '',
+  selling_price: '',
+  cost: '',
+  stock_quantity: '',
+  featured: false,
+  image: '',
+}
+
+function numberOrNull(value) {
+  if (value === '' || value == null) return null
+  return Number(value)
+}
+
+export default function MaterialForm() {
+  const { id } = useParams()
+  const isNew = !id
+  const navigate = useNavigate()
+  const categories = useApi('/api/categories')
+  const [form, setForm] = useState(EMPTY)
+  const [loading, setLoading] = useState(!isNew)
+  const [loadError, setLoadError] = useState(null)
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isNew) return
+    apiGet(`/api/admin/materials/${id}`)
+      .then((item) => {
+        setForm({
+          name: item.name,
+          category_slug: item.category,
+          summary: item.summary || '',
+          description: item.description || '',
+          price: item.price || '',
+          selling_price: item.selling_price ?? '',
+          cost: item.cost ?? '',
+          stock_quantity: item.stock_quantity ?? '',
+          featured: Boolean(item.featured),
+          image: item.image || '',
+        })
+      })
+      .catch(setLoadError)
+      .finally(() => setLoading(false))
+  }, [id, isNew])
+
+  function update(name, value) {
+    setForm((current) => ({ ...current, [name]: value }))
+  }
+
+  function validate() {
+    const next = {}
+    if (form.name.trim().length < 2) next.name = 'Please enter at least 2 characters.'
+    if (!form.category_slug) next.category_slug = 'Choose a category.'
+    if (!form.price.trim()) next.price = 'This field is required.'
+    if (form.selling_price === '' || Number.isNaN(Number(form.selling_price)) || Number(form.selling_price) < 0) {
+      next.selling_price = 'Enter a selling price of 0 or more.'
+    }
+    if (form.cost !== '' && (Number.isNaN(Number(form.cost)) || Number(form.cost) < 0)) next.cost = 'Enter a cost of 0 or more, or leave it blank.'
+    if (form.stock_quantity !== '' && (!Number.isInteger(Number(form.stock_quantity)) || Number(form.stock_quantity) < 0)) {
+      next.stock_quantity = 'Enter a whole quantity of 0 or more, or leave it blank.'
+    }
+    return next
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    const nextErrors = validate()
+    setErrors(nextErrors)
+    setFormError('')
+    if (Object.keys(nextErrors).length) return
+
+    const body = {
+      name: form.name.trim(),
+      category_slug: form.category_slug,
+      summary: form.summary.trim(),
+      description: form.description.trim(),
+      price: form.price.trim(),
+      selling_price: Number(form.selling_price),
+      cost: numberOrNull(form.cost),
+      stock_quantity: numberOrNull(form.stock_quantity),
+      featured: form.featured,
+      image: form.image.trim() || null,
+    }
+    setSubmitting(true)
+    try {
+      if (isNew) await apiPost('/api/admin/materials', body)
+      else await apiPut(`/api/admin/materials/${id}`, body)
+      navigate('/admin/materials')
+    } catch (err) {
+      setErrors(err.fieldErrors ?? {})
+      setFormError(err.message || 'Please check the highlighted fields.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (categories.loading || loading) return <Loading />
+  if (categories.error) return <ErrorMessage error={categories.error} />
+  if (loadError) return <ErrorMessage error={loadError} />
+
+  return (
+    <form onSubmit={handleSubmit} className="grid max-w-3xl gap-5" noValidate>
+      <Field label="Name" name="name" required error={errors.name}>
+        <input id="name" className="input" value={form.name} onChange={(event) => update('name', event.target.value)} required />
+      </Field>
+      <Field label="Category" name="category_slug" required error={errors.category_slug}>
+        <select id="category_slug" className="input" value={form.category_slug} onChange={(event) => update('category_slug', event.target.value)} required>
+          <option value="">Choose a category</option>
+          {categories.data.map((category) => (
+            <option key={category.slug} value={category.slug}>{category.name}</option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Summary" name="summary" error={errors.summary}>
+        <input id="summary" className="input" value={form.summary} onChange={(event) => update('summary', event.target.value)} />
+      </Field>
+      <Field label="Description" name="description" error={errors.description}>
+        <textarea id="description" className="input min-h-28" value={form.description} onChange={(event) => update('description', event.target.value)} />
+      </Field>
+      <Field label="Price shown on the site" name="price" required error={errors.price}>
+        <input id="price" className="input" value={form.price} onChange={(event) => update('price', event.target.value)} placeholder="₱631.35 / panel" required />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-3">
+        <Field label="Selling price" name="selling_price" required error={errors.selling_price}>
+          <input id="selling_price" type="number" min="0" step="0.01" className="input" value={form.selling_price} onChange={(event) => update('selling_price', event.target.value)} required />
+        </Field>
+        <Field label="Cost (admins only)" name="cost" error={errors.cost}>
+          <input id="cost" type="number" min="0" step="0.01" className="input" value={form.cost} onChange={(event) => update('cost', event.target.value)} />
+        </Field>
+        <Field label="Quantity" name="stock_quantity" error={errors.stock_quantity}>
+          <input id="stock_quantity" type="number" min="0" step="1" className="input" value={form.stock_quantity} onChange={(event) => update('stock_quantity', event.target.value)} />
+        </Field>
+      </div>
+      <p className="text-sm text-neutral-500">Cost is saved for admins only. Quantity is how many are on hand. Buyers do not receive either value.</p>
+      <Field label="Image path" name="image" error={errors.image}>
+        <input id="image" className="input" value={form.image} onChange={(event) => update('image', event.target.value)} placeholder="/media/products/example.jpg" />
+      </Field>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={form.featured} onChange={(event) => update('featured', event.target.checked)} />
+        Show on the home page featured list
+      </label>
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Saving…' : 'Save material'}</button>
+        <Link to="/admin/materials" className="btn btn-outline">Cancel</Link>
+      </div>
+    </form>
+  )
+}

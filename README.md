@@ -56,6 +56,11 @@ npm run dev
 
 Open <http://localhost:5173>. The page reloads automatically as you edit files.
 
+Accounts:
+
+- Sign up at <http://localhost:5173/signup> (creates a buyer).
+- Admin login is `admin@modernokonsepto.ph` / `ModernoAdmin2026`, then open <http://localhost:5173/admin>.
+
 In development, Vite forwards every `/api/...` and `/media/...` request to the backend at `http://localhost:8000`, so no extra configuration is needed. If the site shows "We couldn't load this content", the backend isn't running.
 
 ## Scripts

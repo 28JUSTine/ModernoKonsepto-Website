@@ -1,0 +1,77 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { ErrorMessage, Loading } from '../../components/Status'
+import { useApi } from '../../hooks/useApi'
+import { apiDelete } from '../../lib/api'
+
+export default function Materials() {
+  const materials = useApi('/api/admin/materials')
+  const [removed, setRemoved] = useState([])
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+
+  async function remove(item) {
+    if (!window.confirm(`Delete ${item.name}?`)) return
+    setError('')
+    try {
+      await apiDelete(`/api/admin/materials/${item.id}`)
+      setRemoved((ids) => [...ids, item.id])
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  if (materials.loading) return <Loading />
+  if (materials.error) return <ErrorMessage error={materials.error} />
+
+  const needle = query.trim().toLowerCase()
+  const rows = materials.data.filter((item) => !removed.includes(item.id) && (!needle || item.name.toLowerCase().includes(needle)))
+
+  return (
+    <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search materials"
+          className="input sm:max-w-xs"
+          aria-label="Search materials"
+        />
+        <Link to="/admin/materials/new" className="btn btn-primary">Add material</Link>
+      </div>
+      {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
+      <div className="mt-6 overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="border-b border-neutral-200 text-xs tracking-wider text-neutral-500 uppercase">
+            <tr>
+              <th className="py-3 pr-4 font-medium">Material</th>
+              <th className="py-3 pr-4 font-medium">Selling price</th>
+              <th className="py-3 pr-4 font-medium">Cost</th>
+              <th className="py-3 pr-4 font-medium">Quantity</th>
+              <th className="py-3 font-medium"> </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((item) => (
+              <tr key={item.id} className="border-b border-neutral-100">
+                <td className="py-3 pr-4">
+                  <div className="font-medium">{item.name}</div>
+                  <div className="text-neutral-500">{item.price}</div>
+                </td>
+                <td className="py-3 pr-4">{item.selling_price?.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                <td className="py-3 pr-4">{item.cost == null ? '—' : item.cost.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+                <td className="py-3 pr-4">{item.stock_quantity == null ? '—' : item.stock_quantity}</td>
+                <td className="py-3 text-right whitespace-nowrap">
+                  <Link to={`/admin/materials/${item.id}`} className="underline decoration-brand-500 decoration-2 underline-offset-4">Edit</Link>
+                  <button type="button" onClick={() => remove(item)} className="ml-4 text-red-600">Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 && <p className="py-10 text-center text-neutral-500">No materials match that search.</p>}
+      </div>
+    </div>
+  )
+}

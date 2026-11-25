@@ -8,7 +8,16 @@ import Locate from './pages/Locate'
 import About from './pages/About'
 import Partnership from './pages/Partnership'
 import Quotation from './pages/Quotation'
+import Login from './pages/Login'
+import Signup from './pages/Signup'
 import NotFound from './pages/NotFound'
+import RequireAdmin from './pages/admin/RequireAdmin'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminHome from './pages/admin/AdminHome'
+import Materials from './pages/admin/Materials'
+import MaterialForm from './pages/admin/MaterialForm'
+import DeliveryFees from './pages/admin/DeliveryFees'
+import PaymentModes from './pages/admin/PaymentModes'
 
 export default function App() {
   return (
@@ -22,6 +31,18 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="partnership" element={<Partnership />} />
         <Route path="quotation" element={<Quotation />} />
+        <Route path="login" element={<Login />} />
+        <Route path="signup" element={<Signup />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="admin" element={<AdminLayout />}>
+            <Route index element={<AdminHome />} />
+            <Route path="materials" element={<Materials />} />
+            <Route path="materials/new" element={<MaterialForm />} />
+            <Route path="materials/:id" element={<MaterialForm />} />
+            <Route path="delivery-fees" element={<DeliveryFees />} />
+            <Route path="payment-modes" element={<PaymentModes />} />
+          </Route>
+        </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
