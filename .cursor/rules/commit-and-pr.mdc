@@ -38,6 +38,7 @@ Do this for both repositories:
 - MK-007 — Remove the header Request Quotation button
 - MK-008 — Sales orders, delivery receipts, and purchase orders
 - MK-009 — Sales and accounting reports
+- MK-010 — Admin control and buyer page choice
 
 ## How to commit
 

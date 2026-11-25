@@ -20,12 +20,14 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
   const navigate = useNavigate()
   const [quantityText, setQuantityText] = useState('1')
   const [municipalityId, setMunicipalityId] = useState('')
+  const [pageNameId, setPageNameId] = useState('')
   const [paymentModeId, setPaymentModeId] = useState('')
   const [deliveryModeId, setDeliveryModeId] = useState('')
   const [formError, setFormError] = useState('')
   const [placing, setPlacing] = useState(false)
 
   const fees = useApi(user ? '/api/delivery-fees' : null)
+  const pages = useApi(user ? '/api/page-names' : null)
   const payments = useApi(user ? '/api/payment-modes' : null)
   const deliveries = useApi(user ? '/api/delivery-modes' : null)
 
@@ -40,6 +42,10 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
     setFormError('')
     if (!quantity) {
       setFormError('Enter a quantity of at least 1.')
+      return
+    }
+    if (!pageNameId) {
+      setFormError('Choose a page.')
       return
     }
     if (!paymentModeId) {
@@ -61,6 +67,7 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
         material_slug: materialSlug,
         quantity,
         municipality: selectedFee ? selectedFee.municipality : '',
+        page_name_id: Number(pageNameId),
         payment_mode_id: Number(paymentModeId),
         delivery_mode_id: Number(deliveryModeId),
       })
@@ -95,7 +102,7 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
           <Link to="/login" state={{ from: returnPath }} className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">Log in</Link>
           {' or '}
           <Link to="/signup" state={{ from: returnPath }} className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">sign up</Link>
-          {' to see the estimated total, the delivery fee, and the payment methods.'}
+          {' to see the estimated total, the delivery fee, the page, and the payment methods.'}
         </p>
       )}
 
@@ -132,6 +139,21 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
           {selectedFee && (
             <p className="text-lg font-medium">Estimated delivery fee: {formatPesos(selectedFee.fee)}</p>
           )}
+
+          <div>
+            <label htmlFor="page-name" className="label">Page</label>
+            <select
+              id="page-name"
+              className="input"
+              value={pageNameId}
+              onChange={(event) => setPageNameId(event.target.value)}
+            >
+              <option value="">Select a page</option>
+              {(pages.data ?? []).map((row) => (
+                <option key={row.id} value={row.id}>{row.name}</option>
+              ))}
+            </select>
+          </div>
 
           <div>
             <label htmlFor="payment-mode" className="label">Payment method</label>
@@ -172,7 +194,7 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
               </button>
             </>
           ) : (
-            <p className="text-sm text-neutral-600">Admins record a sale from the sales order form, including the page the sale belongs to.</p>
+            <p className="text-sm text-neutral-600">Admins record a sale from the sales order form. Buyers choose the page when they place an order.</p>
           )}
         </>
       )}
