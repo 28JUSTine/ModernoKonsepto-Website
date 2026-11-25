@@ -9,7 +9,7 @@ export default function AdminLayout() {
     <>
       <PageHeader
         title="Admin"
-        description="Add and edit materials, delivery fees, and the mock payment details. Buyers never see costs."
+        description="Materials, delivery fees, payment details, and sales orders. Buyers never see costs."
         crumbs={[{ label: 'Admin' }]}
       />
       <div className="container-page py-8 sm:py-10">
@@ -18,6 +18,7 @@ export default function AdminLayout() {
           <NavLink to="/admin/materials" className={tab}>Materials</NavLink>
           <NavLink to="/admin/delivery-fees" className={tab}>Delivery fees</NavLink>
           <NavLink to="/admin/payment-modes" className={tab}>Payment modes</NavLink>
+          <NavLink to="/admin/orders" className={tab}>Sales orders</NavLink>
         </nav>
         <div className="mt-8">
           <Outlet />

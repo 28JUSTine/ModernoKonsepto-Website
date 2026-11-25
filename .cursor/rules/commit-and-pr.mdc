@@ -36,6 +36,7 @@ Do this for both repositories:
 - MK-005 — Database, accounts, and admin materials
 - MK-006 — Quantity total and delivery fee on the product page
 - MK-007 — Remove the header Request Quotation button
+- MK-008 — Sales orders, delivery receipts, and purchase orders
 
 ## How to commit
 

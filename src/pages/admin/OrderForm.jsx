@@ -1,0 +1,235 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import Field from '../../components/forms/Field'
+import { ErrorMessage, Loading } from '../../components/Status'
+import { apiGet, apiPost, apiPut } from '../../lib/api'
+import { formatPesos } from '../../lib/money'
+import { useApi } from '../../hooks/useApi'
+
+function blankLine() {
+  return { material_id: '', quantity: '1' }
+}
+
+function wholeQuantity(value) {
+  const quantity = Number.parseInt(value, 10)
+  if (!Number.isInteger(quantity) || quantity < 1) return null
+  return quantity
+}
+
+export default function OrderForm() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const buyers = useApi('/api/admin/buyers')
+  const materials = useApi('/api/admin/materials')
+  const pages = useApi('/api/admin/page-names')
+  const payments = useApi('/api/admin/payment-modes')
+  const deliveries = useApi('/api/admin/delivery-modes')
+  const fees = useApi('/api/admin/delivery-fees')
+
+  const [buyerId, setBuyerId] = useState('')
+  const [pageId, setPageId] = useState('')
+  const [paymentId, setPaymentId] = useState('')
+  const [deliveryId, setDeliveryId] = useState('')
+  const [municipality, setMunicipality] = useState('')
+  const [notes, setNotes] = useState('')
+  const [lines, setLines] = useState([blankLine()])
+  const [orderNumber, setOrderNumber] = useState('')
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [loadingOrder, setLoadingOrder] = useState(Boolean(id))
+
+  useEffect(() => {
+    if (!id) return
+    let ignore = false
+    apiGet(`/api/admin/orders/${id}`)
+      .then((order) => {
+        if (ignore) return
+        setOrderNumber(order.order_number)
+        setBuyerId(String(order.buyer.id))
+        setPageId(order.page_name_id ? String(order.page_name_id) : '')
+        setPaymentId(String(order.payment_mode.id))
+        setDeliveryId(String(order.delivery_mode.id))
+        setMunicipality(order.municipality || '')
+        setNotes(order.notes || '')
+        setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
+      })
+      .catch((err) => {
+        if (!ignore) setFormError(err.message)
+      })
+      .finally(() => {
+        if (!ignore) setLoadingOrder(false)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [id])
+
+  const lists = [buyers, materials, pages, payments, deliveries, fees]
+  if (lists.some((list) => list.loading) || loadingOrder) return <Loading />
+  const listError = lists.find((list) => list.error)
+  if (listError) return <ErrorMessage error={listError.error} />
+
+  const selectedFee = fees.data.find((row) => row.municipality === municipality)
+  const goods = lines.reduce((sum, line) => {
+    const material = materials.data.find((row) => String(row.id) === line.material_id)
+    const quantity = wholeQuantity(line.quantity)
+    if (!material || !quantity) return sum
+    return sum + Math.round(quantity * Number(material.selling_price) * 100) / 100
+  }, 0)
+  const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
+
+  function updateLine(index, field, value) {
+    setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    setFormError('')
+    if (!buyerId) return setFormError('Choose a buyer.')
+    if (!pageId) return setFormError('Choose the page this sale belongs to.')
+    if (!paymentId) return setFormError('Choose a payment method.')
+    if (!deliveryId) return setFormError('Choose a delivery mode.')
+    if (lines.some((line) => !line.material_id || !wholeQuantity(line.quantity))) {
+      return setFormError('Each line needs a material and a quantity of at least 1.')
+    }
+
+    const body = {
+      buyer_id: Number(buyerId),
+      page_name_id: Number(pageId),
+      payment_mode_id: Number(paymentId),
+      delivery_mode_id: Number(deliveryId),
+      municipality,
+      notes,
+      items: lines.map((line) => ({ material_id: Number(line.material_id), quantity: wholeQuantity(line.quantity) })),
+    }
+
+    setSaving(true)
+    try {
+      const saved = id ? await apiPut(`/api/admin/orders/${id}`, body) : await apiPost('/api/admin/orders', body)
+      navigate(`/admin/orders/${saved.id}`)
+    } catch (err) {
+      setFormError(err.message || 'The order could not be saved.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-3xl gap-5" noValidate>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-medium">{id ? orderNumber || 'Edit order' : 'New sales order'}</h2>
+        <Link to="/admin/orders" className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">Back to orders</Link>
+      </div>
+
+      {buyers.data.length === 0 && (
+        <p className="text-sm text-neutral-600">No buyer accounts yet. A customer has to sign up before a sale can be recorded.</p>
+      )}
+
+      <Field label="Buyer" name="buyer" required>
+        <select id="buyer" className="input" value={buyerId} onChange={(event) => setBuyerId(event.target.value)}>
+          <option value="">Select a buyer</option>
+          {buyers.data.map((buyer) => (
+            <option key={buyer.id} value={buyer.id}>{buyer.name} — {buyer.email}</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Page" name="page" required>
+        <select id="page" className="input" value={pageId} onChange={(event) => setPageId(event.target.value)}>
+          <option value="">Select the page this sale belongs to</option>
+          {pages.data.map((page) => (
+            <option key={page.id} value={page.id}>{page.name}</option>
+          ))}
+        </select>
+      </Field>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Payment method" name="payment" required>
+          <select id="payment" className="input" value={paymentId} onChange={(event) => setPaymentId(event.target.value)}>
+            <option value="">Select a payment method</option>
+            {payments.data.filter((mode) => mode.active).map((mode) => (
+              <option key={mode.id} value={mode.id}>{mode.name}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Delivery" name="delivery" required>
+          <select id="delivery" className="input" value={deliveryId} onChange={(event) => setDeliveryId(event.target.value)}>
+            <option value="">Select a delivery mode</option>
+            {deliveries.data.map((mode) => (
+              <option key={mode.id} value={mode.id}>{mode.name}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <Field label="Municipality" name="municipality">
+        <select id="municipality" className="input" value={municipality} onChange={(event) => setMunicipality(event.target.value)}>
+          <option value="">No delivery location</option>
+          {fees.data.map((fee) => (
+            <option key={fee.id} value={fee.municipality}>{fee.municipality}</option>
+          ))}
+        </select>
+      </Field>
+
+      <div className="grid gap-3">
+        <p className="text-sm font-medium">Materials</p>
+        {lines.map((line, index) => (
+          <div key={index} className="grid gap-3 sm:grid-cols-[1fr_120px_auto]">
+            <select
+              className="input"
+              aria-label={`Material ${index + 1}`}
+              value={line.material_id}
+              onChange={(event) => updateLine(index, 'material_id', event.target.value)}
+            >
+              <option value="">Select a material</option>
+              {materials.data.map((material) => (
+                <option key={material.id} value={material.id}>{material.name}</option>
+              ))}
+            </select>
+            <input
+              className="input"
+              aria-label={`Quantity ${index + 1}`}
+              type="number"
+              min="1"
+              step="1"
+              value={line.quantity}
+              onChange={(event) => updateLine(index, 'quantity', event.target.value)}
+            />
+            {lines.length > 1 && (
+              <button type="button" className="text-sm underline" onClick={() => setLines((current) => current.filter((_, lineIndex) => lineIndex !== index))}>
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+        <button type="button" className="btn btn-outline w-fit" onClick={() => setLines((current) => [...current, blankLine()])}>
+          Add material
+        </button>
+      </div>
+
+      <Field label="Notes" name="notes">
+        <textarea id="notes" className="input min-h-24" value={notes} onChange={(event) => setNotes(event.target.value)} />
+      </Field>
+
+      <div className="rounded-2xl bg-sand p-4 text-sm">
+        <p>Goods: {formatPesos(goods)}</p>
+        <p className="mt-1">Delivery fee: {formatPesos(deliveryFee)}</p>
+        <p className="mt-2 text-base font-medium">Total: {formatPesos(goods + deliveryFee)}</p>
+        <p className="mt-2 text-neutral-600">The fee and the selling prices are copied onto the order when you save.</p>
+      </div>
+
+      {id && (
+        <p className="text-sm">
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
+          <span className="mx-2 text-neutral-300">/</span>
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
+        </p>
+      )}
+
+      {formError && <p className="text-sm text-red-600">{formError}</p>}
+      <button type="submit" className="btn btn-primary w-fit" disabled={saving || buyers.data.length === 0}>
+        {saving ? 'Saving…' : 'Save order'}
+      </button>
+    </form>
+  )
+}

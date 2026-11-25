@@ -80,7 +80,7 @@ function ProductDetail({ slug }) {
               </div>
             )}
 
-            <ProductEstimate sellingPrice={product.selling_price} returnPath={`/products/${slug}`} />
+            <ProductEstimate sellingPrice={product.selling_price} returnPath={`/products/${slug}`} materialSlug={slug} />
 
             <p className="mt-10 leading-relaxed text-neutral-700">{product.description}</p>
 
