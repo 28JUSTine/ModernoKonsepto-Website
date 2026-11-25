@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete, apiPost, apiPut } from '../../lib/api'
+import { brandSrc } from '../../lib/brands'
 
-function NameList({ title, help, path, rows, onChange }) {
+function NameList({ title, help, path, rows, onChange, showBrand = false }) {
   const [name, setName] = useState('')
   const [editingId, setEditingId] = useState(null)
   const [editingName, setEditingName] = useState('')
@@ -66,7 +67,12 @@ function NameList({ title, help, path, rows, onChange }) {
             {editingId === row.id ? (
               <input className="input" value={editingName} onChange={(event) => setEditingName(event.target.value)} />
             ) : (
-              <span>{row.name}</span>
+              <span className="flex items-center gap-3">
+                {showBrand && brandSrc(row.name) && (
+                  <img src={brandSrc(row.name)} alt="" className="h-10 w-10 object-contain" />
+                )}
+                <span>{row.name}</span>
+              </span>
             )}
             <div className="flex gap-3 text-sm">
               {editingId === row.id ? (
@@ -100,6 +106,7 @@ export default function SalesSetup() {
         path="/api/admin/page-names"
         rows={pageRows ?? pages.data}
         onChange={setPageRows}
+        showBrand
       />
       <NameList
         title="Delivery modes"

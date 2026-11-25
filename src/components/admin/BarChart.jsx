@@ -1,3 +1,5 @@
+import { brandSrc } from '../../lib/brands'
+
 export default function BarChart({ title, rows, valueKey, formatValue }) {
   const values = rows.map((row) => Number(row[valueKey]) || 0)
   const largest = Math.max(...values, 0)
@@ -14,7 +16,10 @@ export default function BarChart({ title, rows, valueKey, formatValue }) {
             return (
               <li key={row.label}>
                 <div className="flex justify-between gap-3 text-sm">
-                  <span>{row.label}</span>
+                  <span className="flex items-center gap-2">
+                    {brandSrc(row.label) && <img src={brandSrc(row.label)} alt="" className="h-6 w-6 object-contain" />}
+                    <span>{row.label}</span>
+                  </span>
                   <span>{formatValue ? formatValue(value) : value}</span>
                 </div>
                 <div className="mt-1 h-3 rounded-full bg-neutral-100">
