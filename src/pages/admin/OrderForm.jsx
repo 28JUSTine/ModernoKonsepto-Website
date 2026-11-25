@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Field from '../../components/forms/Field'
+import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
@@ -135,12 +136,7 @@ export default function OrderForm() {
       </Field>
 
       <Field label="Page" name="page" required>
-        <select id="page" className="input" value={pageId} onChange={(event) => setPageId(event.target.value)}>
-          <option value="">Select the page this sale belongs to</option>
-          {pages.data.map((page) => (
-            <option key={page.id} value={page.id}>{page.name}</option>
-          ))}
-        </select>
+        <PagePicker id="page" pages={pages.data ?? []} value={pageId} onChange={setPageId} />
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">

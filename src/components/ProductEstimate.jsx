@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
 import { apiPost } from '../lib/api'
+import PagePicker from './PagePicker'
 import { formatPesos } from '../lib/money'
 
 function wholeQuantity(value) {
@@ -141,18 +142,13 @@ export default function ProductEstimate({ sellingPrice, returnPath, materialSlug
           )}
 
           <div>
-            <label htmlFor="page-name" className="label">Page</label>
-            <select
-              id="page-name"
-              className="input"
+            <p id="page-name" className="label">Page</p>
+            <PagePicker
+              id="page-name-choices"
+              pages={pages.data ?? []}
               value={pageNameId}
-              onChange={(event) => setPageNameId(event.target.value)}
-            >
-              <option value="">Select a page</option>
-              {(pages.data ?? []).map((row) => (
-                <option key={row.id} value={row.id}>{row.name}</option>
-              ))}
-            </select>
+              onChange={setPageNameId}
+            />
           </div>
 
           <div>

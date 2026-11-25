@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
+import BrandName from '../../components/BrandName'
 import { formatPesos } from '../../lib/money'
 
 export default function Orders() {
@@ -39,7 +40,7 @@ export default function Orders() {
                     </Link>
                   </td>
                   <td className="py-3 pr-4">{order.buyer.name}</td>
-                  <td className="py-3 pr-4">{order.page_name || 'Not assigned'}</td>
+                  <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   <td className="py-3">
                     <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>

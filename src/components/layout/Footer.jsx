@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { Mail, Phone } from 'lucide-react'
 import { useSite } from '../../context/SiteContext'
-import Logo from '../Logo'
+import { HOUSE_BRANDS } from '../../lib/brands'
 import SocialIcons from '../SocialIcons'
 
 const COMPANY_LINKS = [
@@ -19,8 +19,15 @@ export default function Footer() {
     <footer className="bg-ink text-white/80">
       <div className="container-page grid grid-cols-2 gap-x-6 gap-y-10 py-12 sm:py-16 lg:grid-cols-4 lg:gap-12">
         <div className="col-span-2 lg:col-span-1">
-          <Logo light />
+          <img src="/brands/moderno-konsepto.png" alt="Moderno Konsepto" className="h-36 w-auto rounded-lg" />
           <p className="mt-5 text-sm leading-relaxed">{site?.tagline}</p>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {HOUSE_BRANDS.map((brand) => (
+              <li key={brand.name} className="grid size-24 shrink-0 place-items-center rounded-lg bg-white p-1.5">
+                <img src={brand.src} alt={brand.name} className="size-20 object-contain" />
+              </li>
+            ))}
+          </ul>
           <SocialIcons socials={site?.socials} className="mt-6 text-white" />
         </div>
 

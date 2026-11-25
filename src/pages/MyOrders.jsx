@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
+import BrandName from '../components/BrandName'
 import { formatPesos } from '../lib/money'
 
 export default function MyOrders() {
@@ -32,9 +33,9 @@ export default function MyOrders() {
                   <h2 className="text-lg font-medium">{order.order_number}</h2>
                   <p className="font-medium">{formatPesos(order.total)}</p>
                 </div>
-                <p className="mt-2 text-sm text-neutral-600">
-                  {order.page_name || 'Page not assigned yet'} · {order.payment_mode.name} · {order.delivery_mode.name}
-                  {order.municipality ? ` · ${order.municipality}` : ''}
+                <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
+                  <BrandName name={order.page_name} empty="Page not assigned yet" />
+                  <span>· {order.payment_mode.name} · {order.delivery_mode.name}{order.municipality ? ` · ${order.municipality}` : ''}</span>
                 </p>
                 <ul className="mt-3 text-sm">
                   {order.items.map((item) => (
