@@ -39,6 +39,7 @@ Do this for both repositories:
 - MK-008 — Sales orders, delivery receipts, and purchase orders
 - MK-009 — Sales and accounting reports
 - MK-010 — Admin control and buyer page choice
+- MK-011 — Remove catalog JSON files now stored in the database
 
 ## How to commit
 
