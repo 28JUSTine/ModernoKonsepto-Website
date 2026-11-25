@@ -113,9 +113,6 @@ export default function Header() {
           ) : (
             <Link to="/login" className="hidden text-sm font-medium lg:inline">Log in</Link>
           )}
-          <Link to="/quotation" className="btn btn-primary hidden sm:inline-flex">
-            Request Quotation
-          </Link>
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
