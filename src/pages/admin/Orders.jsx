@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import PrintNotes from '../../components/PrintNotes'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
@@ -43,9 +44,13 @@ export default function Orders() {
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   <td className="py-3">
-                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
-                    <span className="mx-2 text-neutral-300">/</span>
-                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/purchase-order.pdf`}>Purchase order</a>
+                    <PrintNotes
+                      defaultNotes={order.notes || ''}
+                      links={[
+                        { href: `/api/admin/orders/${order.id}/delivery-receipt.pdf`, label: 'Receipt' },
+                        { href: `/api/admin/orders/${order.id}/purchase-order.pdf`, label: 'Purchase order' },
+                      ]}
+                    />
                   </td>
                 </tr>
               ))}
