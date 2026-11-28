@@ -24,7 +24,7 @@ export default function MyOrders() {
         {(loading || orders.loading) && <Loading />}
         {orders.error && <ErrorMessage error={orders.error} />}
         {orders.data && orders.data.length === 0 && (
-          <p className="text-neutral-600">You have not placed an order yet. Open a product, choose a quantity, and place an order.</p>
+          <p className="text-neutral-600">You have not placed an order yet. Add a product to the cart, then confirm the sales order.</p>
         )}
         {orders.data && orders.data.length > 0 && (
           <div className="grid gap-4">
@@ -36,7 +36,12 @@ export default function MyOrders() {
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
                   <BrandName name={order.page_name} empty="Page not assigned yet" />
-                  <span>· {order.payment_mode.name} · {order.delivery_mode.name}{order.municipality ? ` · ${order.municipality}` : ''}</span>
+                  <span>
+                    · {order.payment_mode.name}
+                    {order.delivery_mode ? ` · ${order.delivery_mode.name}` : ''}
+                    {order.address ? ` · ${order.address}` : ''}
+                    {order.municipality ? ` · ${order.municipality}` : ''}
+                  </span>
                 </p>
                 <ul className="mt-3 text-sm">
                   {order.items.map((item) => (
