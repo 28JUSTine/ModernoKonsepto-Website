@@ -32,7 +32,7 @@ const MONTHS = [
 
 const SALES_COLUMNS = [
   ['date', 'Date'],
-  ['order_number', 'Order'],
+  ['order_number', 'DR no'],
   ['buyer_name', 'Buyer'],
   ['seller_name', 'Sales executive'],
   ['page_name', 'Page'],
