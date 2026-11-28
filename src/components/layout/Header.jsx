@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { ChevronDown, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { useCart } from '../../context/CartContext'
 import { useSite } from '../../context/SiteContext'
 import Logo from '../Logo'
 
@@ -18,6 +19,7 @@ const navClass = ({ isActive }) =>
 export default function Header() {
   const { categories } = useSite()
   const { user, logout } = useAuth()
+  const { count } = useCart()
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -108,6 +110,7 @@ export default function Header() {
           {user?.role === 'admin' && (
             <Link to="/admin" className="hidden text-sm font-medium lg:inline">Admin</Link>
           )}
+          <Link to="/cart" className="hidden text-sm font-medium lg:inline">Cart{count > 0 ? ` (${count})` : ''}</Link>
           {user?.role === 'buyer' && (
             <Link to="/orders" className="hidden text-sm font-medium lg:inline">My orders</Link>
           )}
@@ -162,6 +165,7 @@ export default function Header() {
             ))}
             <NavLink to="/partnership" className={(s) => `${navClass(s)} py-2`}>Partner With Us</NavLink>
             {user?.role === 'admin' && <NavLink to="/admin" className={(s) => `${navClass(s)} py-2`}>Admin</NavLink>}
+            <NavLink to="/cart" className={(s) => `${navClass(s)} py-2`}>Cart{count > 0 ? ` (${count})` : ''}</NavLink>
             {user?.role === 'buyer' && <NavLink to="/orders" className={(s) => `${navClass(s)} py-2`}>My orders</NavLink>}
             {user ? (
               <button type="button" onClick={() => logout()} className="py-2 text-left text-sm font-medium">Log out</button>

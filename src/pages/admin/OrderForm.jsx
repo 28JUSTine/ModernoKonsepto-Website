@@ -50,7 +50,7 @@ export default function OrderForm() {
         setBuyerId(String(order.buyer.id))
         setPageId(order.page_name_id ? String(order.page_name_id) : '')
         setPaymentId(String(order.payment_mode.id))
-        setDeliveryId(String(order.delivery_mode.id))
+        setDeliveryId(order.delivery_mode ? String(order.delivery_mode.id) : '')
         setMunicipality(order.municipality || '')
         setNotes(order.notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
