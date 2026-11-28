@@ -102,6 +102,15 @@ export function leafCount(node) {
   return node.children.reduce((total, child) => total + leafCount(child), 0)
 }
 
+export function collectSlugs(nodes) {
+  const slugs = []
+  for (const node of nodes) {
+    if (node.slug) slugs.push(node.slug)
+    if (node.children) slugs.push(...collectSlugs(node.children))
+  }
+  return slugs
+}
+
 export function collectBranchKeys(nodes, path = []) {
   const keys = []
   for (const node of nodes) {
