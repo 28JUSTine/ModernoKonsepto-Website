@@ -4,6 +4,7 @@ import Field from '../../components/forms/Field'
 import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
+import { withNotes } from '../../components/PrintNotes'
 import { formatPesos } from '../../lib/money'
 import { useApi } from '../../hooks/useApi'
 
@@ -204,8 +205,9 @@ export default function OrderForm() {
       </div>
 
       <Field label="Notes" name="notes">
-        <textarea id="notes" className="input min-h-24" value={notes} onChange={(event) => setNotes(event.target.value)} />
+        <textarea id="notes" className="input min-h-24" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
+      <p className="-mt-2 text-sm text-neutral-600">These notes are saved on the order and printed on the receipt and purchase order. The printout keeps the first 400 characters.</p>
 
       <div className="rounded-2xl bg-sand p-4 text-sm">
         <p>Goods: {formatPesos(goods)}</p>
@@ -216,9 +218,9 @@ export default function OrderForm() {
 
       {id && (
         <p className="text-sm">
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={withNotes(`/api/admin/orders/${id}/delivery-receipt.pdf`, notes)}>Delivery receipt</a>
           <span className="mx-2 text-neutral-300">/</span>
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={withNotes(`/api/admin/orders/${id}/purchase-order.pdf`, notes)}>Purchase order</a>
         </p>
       )}
 

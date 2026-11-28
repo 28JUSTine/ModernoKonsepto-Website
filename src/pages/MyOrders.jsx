@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
+import PrintNotes from '../components/PrintNotes'
 import BrandName from '../components/BrandName'
 import { formatPesos } from '../lib/money'
 
@@ -43,9 +44,12 @@ export default function MyOrders() {
                   ))}
                 </ul>
                 <p className="mt-3 text-sm text-neutral-600">{order.payment_mode.details}</p>
-                <a className="mt-4 inline-block text-sm font-medium underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/orders/${order.id}/delivery-receipt.pdf`}>
-                  Download delivery receipt
-                </a>
+                <div className="mt-4">
+                  <PrintNotes
+                    defaultNotes={order.notes || ''}
+                    links={[{ href: `/api/orders/${order.id}/delivery-receipt.pdf`, label: 'Download delivery receipt' }]}
+                  />
+                </div>
               </article>
             ))}
           </div>

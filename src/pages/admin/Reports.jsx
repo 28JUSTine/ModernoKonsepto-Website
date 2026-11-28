@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PRINT_NOTE_LIMIT, withNotes } from '../../components/PrintNotes'
 import Field from '../../components/forms/Field'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
@@ -73,6 +74,7 @@ export default function Reports() {
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
   const [formError, setFormError] = useState('')
+  const [printNotes, setPrintNotes] = useState('')
   const report = useApi(`/api/admin/reports/${kind}${queryString(applied)}`)
 
   function update(field, value) {
@@ -150,10 +152,19 @@ export default function Reports() {
           </Field>
         </div>
         {formError && <p className="text-sm text-red-600">{formError}</p>}
+        <Field label="Notes on this printout" name="print_notes">
+          <textarea
+            id="print_notes"
+            className="input min-h-16"
+            maxLength={PRINT_NOTE_LIMIT}
+            value={printNotes}
+            onChange={(event) => setPrintNotes(event.target.value)}
+          />
+        </Field>
         <div className="flex flex-wrap gap-3">
           <button type="submit" className="btn btn-dark">Show report</button>
-          <a className="btn btn-outline" href={`/api/admin/reports/${kind}/excel${downloadQuery}`}>Download Excel</a>
-          <a className="btn btn-outline" href={`/api/admin/reports/${kind}/pdf${downloadQuery}`}>Download PDF</a>
+          <a className="btn btn-outline" href={withNotes(`/api/admin/reports/${kind}/excel${downloadQuery}`, printNotes)}>Download Excel</a>
+          <a className="btn btn-outline" href={withNotes(`/api/admin/reports/${kind}/pdf${downloadQuery}`, printNotes)}>Download PDF</a>
         </div>
       </form>
 
