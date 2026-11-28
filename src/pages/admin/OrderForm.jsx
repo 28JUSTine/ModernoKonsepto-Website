@@ -34,6 +34,8 @@ export default function OrderForm() {
   const [deliveryId, setDeliveryId] = useState('')
   const [municipality, setMunicipality] = useState('')
   const [notes, setNotes] = useState('')
+  const [assistanceFee, setAssistanceFee] = useState(0)
+  const [discountAmount, setDiscountAmount] = useState(0)
   const [lines, setLines] = useState([blankLine()])
   const [orderNumber, setOrderNumber] = useState('')
   const [formError, setFormError] = useState('')
@@ -52,6 +54,8 @@ export default function OrderForm() {
         setPaymentId(String(order.payment_mode.id))
         setDeliveryId(order.delivery_mode ? String(order.delivery_mode.id) : '')
         setMunicipality(order.municipality || '')
+        setAssistanceFee(Number(order.assistance_fee || 0))
+        setDiscountAmount(Number(order.discount_amount || 0))
         setNotes(order.notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
       })
@@ -212,7 +216,9 @@ export default function OrderForm() {
       <div className="rounded-2xl bg-sand p-4 text-sm">
         <p>Goods: {formatPesos(goods)}</p>
         <p className="mt-1">Delivery fee: {formatPesos(deliveryFee)}</p>
-        <p className="mt-2 text-base font-medium">Total: {formatPesos(goods + deliveryFee)}</p>
+        <p className="mt-1">Assistance fee: {formatPesos(assistanceFee)}</p>
+        <p className="mt-1">Discount: {formatPesos(discountAmount)}</p>
+        <p className="mt-2 text-base font-medium">Net total: {formatPesos(goods + deliveryFee + assistanceFee - discountAmount)}</p>
         <p className="mt-2 text-neutral-600">The fee and the selling prices are copied onto the order when you save.</p>
       </div>
 

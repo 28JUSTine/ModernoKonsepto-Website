@@ -40,12 +40,16 @@ export default function MyOrders() {
                     · {order.payment_mode.name}
                     {order.delivery_mode ? ` · ${order.delivery_mode.name}` : ''}
                     {order.address ? ` · ${order.address}` : ''}
+                    {order.city ? ` · ${order.city}` : ''}
                     {order.municipality ? ` · ${order.municipality}` : ''}
                   </span>
                 </p>
                 <ul className="mt-3 text-sm">
                   {order.items.map((item) => (
-                    <li key={item.material_id}>{item.quantity} × {item.name}</li>
+                    <li key={item.material_id}>
+                      {item.quantity} × {item.name}
+                      {item.alternate_name ? ` · 2nd choice: ${item.alternate_name}` : ''}
+                    </li>
                   ))}
                 </ul>
                 <p className="mt-3 text-sm text-neutral-600">{order.payment_mode.details}</p>
