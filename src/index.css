@@ -68,4 +68,29 @@
   .label {
     @apply mb-1.5 block text-sm font-medium text-neutral-700;
   }
+
+  .catalog-tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .catalog-tree ul ul {
+    margin-left: 20px;
+    padding-left: 17px;
+    border-left: 1px solid #ffe066;
+  }
+
+  .catalog-tree ul ul > .catalog-branch {
+    position: relative;
+  }
+
+  .catalog-tree ul ul > .catalog-branch::before {
+    content: "";
+    position: absolute;
+    top: 19px;
+    left: -17px;
+    width: 17px;
+    border-top: 1px solid #ffe066;
+  }
 }
