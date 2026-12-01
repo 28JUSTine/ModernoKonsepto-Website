@@ -48,6 +48,9 @@ export default function Login() {
           <Field label="Password" name="password" required error={errors.password}>
             <input id="password" name="password" type="password" className="input" autoComplete="current-password" required />
           </Field>
+          <p className="text-sm">
+            <Link to="/forgot-password" className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">Forgot password</Link>
+          </p>
           {formError && <p className="text-sm text-red-600">{formError}</p>}
           <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? 'Logging in…' : 'Log in'}

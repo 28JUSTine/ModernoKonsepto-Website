@@ -15,6 +15,7 @@ export default function Accounts() {
   const accounts = useApi('/api/admin/accounts')
   const [removed, setRemoved] = useState([])
   const [error, setError] = useState('')
+  const [tab, setTab] = useState('accounts')
 
   async function remove(account) {
     if (!window.confirm(`Delete ${account.name}?`)) return
@@ -38,6 +39,10 @@ export default function Accounts() {
         <p className="max-w-2xl text-sm text-neutral-600">Every account that has signed up, plus the admin accounts. Passwords are not shown.</p>
         <Link to="/admin/accounts/new" className="btn btn-primary">Add account</Link>
       </div>
+      <div className="mt-4 flex gap-2">
+        <button type="button" className={tab === 'accounts' ? 'rounded-full bg-brand-500 px-4 py-2 text-sm' : 'rounded-full px-4 py-2 text-sm hover:bg-brand-100'} onClick={() => setTab('accounts')}>Accounts</button>
+        <button type="button" className={tab === 'location' ? 'rounded-full bg-brand-500 px-4 py-2 text-sm' : 'rounded-full px-4 py-2 text-sm hover:bg-brand-100'} onClick={() => setTab('location')}>Location</button>
+      </div>
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
@@ -46,7 +51,8 @@ export default function Accounts() {
               <th className="py-3 pr-4 font-medium">Name</th>
               <th className="py-3 pr-4 font-medium">Email</th>
               <th className="py-3 pr-4 font-medium">Phone</th>
-              <th className="py-3 pr-4 font-medium">Birth date</th>
+              {tab === 'location' && <th className="py-3 pr-4 font-medium">Location</th>}
+              {tab === 'accounts' && <th className="py-3 pr-4 font-medium">Birth date</th>}
               <th className="py-3 pr-4 font-medium">Role</th>
               <th className="py-3 font-medium"> </th>
             </tr>
@@ -60,7 +66,8 @@ export default function Accounts() {
                 </td>
                 <td className="py-3 pr-4">{account.email}</td>
                 <td className="py-3 pr-4">{account.phone}</td>
-                <td className="py-3 pr-4">{account.birth_date}</td>
+                {tab === 'location' && <td className="py-3 pr-4">{account.location || 'Not set'}</td>}
+                {tab === 'accounts' && <td className="py-3 pr-4">{account.birth_date}</td>}
                 <td className="py-3 pr-4">{roleLabel(account.role)}</td>
                 <td className="py-3 text-right whitespace-nowrap">
                   <Link to={`/admin/accounts/${account.id}`} className="underline decoration-brand-500 decoration-2 underline-offset-4">Edit</Link>

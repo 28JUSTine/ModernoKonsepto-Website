@@ -4,7 +4,7 @@ import Field from '../../components/forms/Field'
 import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
-import { formatPesos } from '../../lib/money'
+import { formatPesos, percentOf } from '../../lib/money'
 import { useApi } from '../../hooks/useApi'
 
 function blankLine() {
@@ -26,6 +26,8 @@ export default function OrderForm() {
   const payments = useApi('/api/admin/payment-modes')
   const deliveries = useApi('/api/admin/delivery-modes')
   const fees = useApi('/api/admin/delivery-fees')
+  const assistanceFees = useApi('/api/admin/assistance-fees')
+  const discounts = useApi('/api/admin/discount-types')
 
   const [buyerId, setBuyerId] = useState('')
   const [pageId, setPageId] = useState('')
@@ -34,8 +36,8 @@ export default function OrderForm() {
   const [municipality, setMunicipality] = useState('')
   const [userNotes, setUserNotes] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
-  const [assistanceFee, setAssistanceFee] = useState(0)
-  const [discountAmount, setDiscountAmount] = useState(0)
+  const [assistanceId, setAssistanceId] = useState('')
+  const [discountId, setDiscountId] = useState('')
   const [lines, setLines] = useState([blankLine()])
   const [orderNumber, setOrderNumber] = useState('')
   const [formError, setFormError] = useState('')
@@ -54,8 +56,8 @@ export default function OrderForm() {
         setPaymentId(String(order.payment_mode.id))
         setDeliveryId(order.delivery_mode ? String(order.delivery_mode.id) : '')
         setMunicipality(order.municipality || '')
-        setAssistanceFee(Number(order.assistance_fee || 0))
-        setDiscountAmount(Number(order.discount_amount || 0))
+        setAssistanceId(order.assistance_fee_id ? String(order.assistance_fee_id) : '')
+        setDiscountId(order.discount_type_id ? String(order.discount_type_id) : '')
         setUserNotes(order.notes || '')
         setAdminNotes(order.admin_notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
@@ -71,7 +73,7 @@ export default function OrderForm() {
     }
   }, [id])
 
-  const lists = [buyers, materials, pages, payments, deliveries, fees]
+  const lists = [buyers, materials, pages, payments, deliveries, fees, assistanceFees, discounts]
   if (lists.some((list) => list.loading) || loadingOrder) return <Loading />
   const listError = lists.find((list) => list.error)
   if (listError) return <ErrorMessage error={listError.error} />
@@ -84,6 +86,10 @@ export default function OrderForm() {
     return sum + Math.round(quantity * Number(material.selling_price) * 100) / 100
   }, 0)
   const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
+  const selectedAssistance = assistanceFees.data.find((row) => String(row.id) === assistanceId)
+  const assistanceFee = selectedAssistance ? Number(selectedAssistance.fee) : 0
+  const selectedDiscount = discounts.data.find((row) => String(row.id) === discountId)
+  const discountAmount = selectedDiscount ? percentOf(goods + deliveryFee + assistanceFee, selectedDiscount.percent) : 0
 
   function updateLine(index, field, value) {
     setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
@@ -106,6 +112,8 @@ export default function OrderForm() {
       payment_mode_id: Number(paymentId),
       delivery_mode_id: Number(deliveryId),
       municipality,
+      assistance_fee_id: assistanceId ? Number(assistanceId) : null,
+      discount_type_id: discountId ? Number(discountId) : null,
       admin_notes: adminNotes,
       items: lines.map((line) => ({ material_id: Number(line.material_id), quantity: wholeQuantity(line.quantity) })),
     }
@@ -173,6 +181,33 @@ export default function OrderForm() {
         </select>
       </Field>
 
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Assistance fee" name="assistance-fee">
+          <select id="assistance-fee" className="input" value={assistanceId} onChange={(event) => setAssistanceId(event.target.value)}>
+            <option value="">No assistance</option>
+            {assistanceFees.data.map((row) => (
+              <option key={row.id} value={row.id}>{row.name} — {formatPesos(row.fee)}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Discount" name="discount">
+          <select id="discount" className="input" value={discountId} onChange={(event) => setDiscountId(event.target.value)}>
+            <option value="">No discount</option>
+            {discounts.data.map((row) => (
+              <option key={row.id} value={row.id}>{row.name} — {row.percent}%</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <div>
+        <p className="text-sm font-medium">Notes by Buyer</p>
+        <p className="mt-1 text-sm text-neutral-700">{userNotes || 'The buyer did not write a note.'}</p>
+      </div>
+      <Field label="Add Notes" name="admin-notes">
+        <textarea id="admin-notes" className="input min-h-24" maxLength={2000} value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} />
+      </Field>
+
       <div className="grid gap-3">
         <p className="text-sm font-medium">Materials</p>
         {lines.map((line, index) => (
@@ -209,15 +244,6 @@ export default function OrderForm() {
         </button>
       </div>
 
-      <div>
-        <p className="text-sm font-medium">Notes by user</p>
-        <p className="mt-1 text-sm text-neutral-700">{userNotes || 'The buyer did not write a note.'}</p>
-      </div>
-      <Field label="Admin notes" name="admin-notes">
-        <textarea id="admin-notes" className="input min-h-24" maxLength={2000} value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} />
-      </Field>
-      <p className="-mt-2 text-sm text-neutral-600">Admin notes are printed on the admin receipt and purchase order. The buyer does not see them, and the buyer’s note stays as written.</p>
-
       <div className="rounded-2xl bg-sand p-4 text-sm">
         <p>Goods: {formatPesos(goods)}</p>
         <p className="mt-1">Delivery fee: {formatPesos(deliveryFee)}</p>
@@ -229,6 +255,8 @@ export default function OrderForm() {
 
       {id && (
         <p className="text-sm">
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/sales-order.pdf`}>Sales order</a>
+          <span className="mx-2 text-neutral-300">/</span>
           <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
           <span className="mx-2 text-neutral-300">/</span>
           <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>

@@ -7,7 +7,7 @@ import { useCart } from '../context/CartContext'
 import { useApi } from '../hooks/useApi'
 import { apiPost } from '../lib/api'
 import { cartTotal, lineTotal, pricedItems } from '../lib/cart'
-import { formatPesos } from '../lib/money'
+import { formatPesos, percentOf } from '../lib/money'
 
 const ITEM_LIMIT = 20
 
@@ -43,6 +43,8 @@ export default function Checkout() {
   const payments = useApi(buyer ? '/api/payment-modes' : null)
   const deliveries = useApi(buyer ? '/api/delivery-modes' : null)
   const fees = useApi(buyer ? '/api/delivery-fees' : null)
+  const assistanceFees = useApi(buyer ? '/api/assistance-fees' : null)
+  const discounts = useApi(buyer ? '/api/discount-types' : null)
   const pages = useApi(buyer ? '/api/page-names' : null)
   const navigate = useNavigate()
 
@@ -57,7 +59,8 @@ export default function Checkout() {
   const [pageId, setPageId] = useState('')
   const [deliveryId, setDeliveryId] = useState('')
   const [municipality, setMunicipality] = useState('')
-  const [needsAssistance, setNeedsAssistance] = useState(false)
+  const [assistanceId, setAssistanceId] = useState('')
+  const [discountId, setDiscountId] = useState('')
   const [paymentId, setPaymentId] = useState('')
   const [deliveryDate, setDeliveryDate] = useState('')
   const [notes, setNotes] = useState('')
@@ -69,7 +72,12 @@ export default function Checkout() {
   const goods = cartTotal(lines)
   const selectedFee = (fees.data ?? []).find((row) => row.municipality === municipality)
   const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
-  const netTotal = Math.round((goods + deliveryFee) * 100) / 100
+  const selectedAssistance = (assistanceFees.data ?? []).find((row) => String(row.id) === assistanceId)
+  const assistanceFee = selectedAssistance ? Number(selectedAssistance.fee) : 0
+  const selectedDiscount = (discounts.data ?? []).find((row) => String(row.id) === discountId)
+  const chargeTotal = goods + deliveryFee + assistanceFee
+  const discountAmount = selectedDiscount ? percentOf(chargeTotal, selectedDiscount.percent) : 0
+  const netTotal = Math.round((chargeTotal - discountAmount) * 100) / 100
   const selectedPayment = (payments.data ?? []).find((row) => String(row.id) === paymentId)
 
   useEffect(() => {
@@ -143,7 +151,9 @@ export default function Checkout() {
         municipality,
         payment_mode_id: Number(paymentId),
         delivery_date: deliveryDate,
-        needs_assistance: needsAssistance,
+        needs_assistance: Boolean(assistanceId),
+        assistance_fee_id: assistanceId ? Number(assistanceId) : null,
+        discount_type_id: discountId ? Number(discountId) : null,
         notes: notes.trim(),
         items: lines.map((item) => ({
           material_slug: item.slug,
@@ -213,14 +223,20 @@ export default function Checkout() {
                 deliveryId={deliveryId}
                 municipality={municipality}
                 deliveryFee={deliveryFee}
-                needsAssistance={needsAssistance}
+                assistanceFees={assistanceFees}
+                discounts={discounts}
+                assistanceId={assistanceId}
+                discountId={discountId}
+                assistanceFee={assistanceFee}
+                discountAmount={discountAmount}
                 pageId={pageId}
                 paymentId={paymentId}
                 deliveryDate={deliveryDate}
                 selectedPayment={selectedPayment}
                 onDelivery={setDeliveryId}
                 onMunicipality={setMunicipality}
-                onAssistance={setNeedsAssistance}
+                onAssistance={setAssistanceId}
+                onDiscount={setDiscountId}
                 onPage={setPageId}
                 onPayment={setPaymentId}
                 onDeliveryDate={setDeliveryDate}
@@ -238,14 +254,19 @@ export default function Checkout() {
           />
 
           {buyer && lines.length > 0 && (
-            <FeeBox deliveryFee={deliveryFee} netTotal={netTotal} />
+            <FeeBox
+              deliveryFee={deliveryFee}
+              assistanceFee={assistanceFee}
+              discountAmount={discountAmount}
+              discountLabel={selectedDiscount ? `${selectedDiscount.name} ${selectedDiscount.percent}%` : 'Discount'}
+              netTotal={netTotal}
+            />
           )}
 
           {buyer && (
             <label className="grid max-w-3xl gap-1 text-sm">
-              <span className="font-medium">Notes by user</span>
+              <span className="font-medium">Add Notes</span>
               <textarea className="input min-h-24" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-              <span className="text-neutral-600">These notes are printed on the receipt. An admin can read them and cannot change them.</span>
             </label>
           )}
 
@@ -340,18 +361,39 @@ function DeliveryAndPayment(props) {
             <span className="text-neutral-600">
               Estimated delivery: {props.municipality ? formatPesos(props.deliveryFee) : formatPesos(0)}
             </span>
-            {props.fees.data && props.fees.data.length === 0 && (
-              <span className="text-neutral-600">No municipality rates have been added yet, so the estimate stays at zero.</span>
-            )}
           </label>
-          <label className="flex items-center gap-2 text-sm" htmlFor="need-assistance">
-            <input
-              id="need-assistance"
-              type="checkbox"
-              checked={props.needsAssistance}
-              onChange={(event) => props.onAssistance(event.target.checked)}
+          <label className="grid gap-1 text-sm" htmlFor="assistance-fee">
+            <span className="bg-brand-500 px-2 py-1 font-medium">Assistance fee</span>
+            <ChoiceSelect
+              id="assistance-fee"
+              value={props.assistanceId}
+              onChange={props.onAssistance}
+              loading={props.assistanceFees.loading}
+              error={props.assistanceFees.error}
+              placeholder="No assistance"
+              options={(props.assistanceFees.data ?? []).map((row) => ({
+                id: row.id,
+                label: `${row.name} — ${formatPesos(row.fee)}`,
+              }))}
             />
-            Need assistance
+          </label>
+          <label className="grid gap-1 text-sm" htmlFor="discount-type">
+            <span className="bg-brand-500 px-2 py-1 font-medium">Discount</span>
+            <ChoiceSelect
+              id="discount-type"
+              value={props.discountId}
+              onChange={props.onDiscount}
+              loading={props.discounts.loading}
+              error={props.discounts.error}
+              placeholder="No discount"
+              options={(props.discounts.data ?? []).map((row) => ({
+                id: row.id,
+                label: `${row.name} — ${row.percent}%`,
+              }))}
+            />
+            {props.discountId && (
+              <span className="text-neutral-600">Discount: {formatPesos(props.discountAmount)}</span>
+            )}
           </label>
         </div>
       </div>
@@ -483,13 +525,13 @@ function MaterialList({ lines, products, alternates, onQuantity, onAlternate, on
   )
 }
 
-function FeeBox({ deliveryFee, netTotal }) {
+function FeeBox({ deliveryFee, assistanceFee, discountAmount, discountLabel, netTotal }) {
   return (
     <div className="ml-auto w-full max-w-sm border border-neutral-300 text-sm">
-      <p className="border-b border-neutral-300 px-3 py-2 font-medium">Other fee(s)</p>
+      <p className="border-b border-neutral-300 px-3 py-2 font-medium">Fees</p>
       <FeeRow label="Delivery fee" value={formatPesos(deliveryFee)} />
-      <FeeRow label="Assistance fee" value={formatPesos(0)} />
-      <FeeRow label="Discount" value={formatPesos(0)} />
+      <FeeRow label="Assistance fee" value={formatPesos(assistanceFee)} />
+      <FeeRow label={discountLabel} value={formatPesos(discountAmount)} />
       <div className="grid grid-cols-2 bg-brand-500">
         <p className="px-3 py-2 font-medium">Net total</p>
         <p className="px-3 py-2 text-right font-medium">{formatPesos(netTotal)}</p>

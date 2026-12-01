@@ -12,8 +12,7 @@ export default function Orders() {
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-neutral-600">Choose the page name on each sale. It is printed on the delivery receipt.</p>
+      <div className="flex justify-end">
         <Link to="/admin/orders/new" className="btn btn-primary">New order</Link>
       </div>
 
@@ -43,6 +42,8 @@ export default function Orders() {
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   <td className="py-3">
+                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
+                    <span className="mx-2 text-neutral-300">/</span>
                     <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
                     <span className="mx-2 text-neutral-300">/</span>
                     <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/purchase-order.pdf`}>Purchase order</a>

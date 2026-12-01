@@ -52,8 +52,10 @@ export default function MyOrders() {
                   ))}
                 </ul>
                 <p className="mt-3 text-sm text-neutral-600">{order.payment_mode.details}</p>
-                {order.notes && <p className="mt-3 text-sm">Notes by user: {order.notes}</p>}
+                {order.notes && <p className="mt-3 text-sm">Notes by Buyer: {order.notes}</p>}
                 <p className="mt-4 text-sm">
+                  <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/orders/${order.id}/sales-order.pdf`}>Download sales order</a>
+                  <span className="mx-2 text-neutral-300">/</span>
                   <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/orders/${order.id}/delivery-receipt.pdf`}>Download delivery receipt</a>
                 </p>
               </article>
