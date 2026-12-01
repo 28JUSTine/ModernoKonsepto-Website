@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { lineTotal } from '../lib/cart'
 import { formatPesos } from '../lib/money'
@@ -11,7 +12,9 @@ function wholeQuantity(value) {
 }
 
 export default function ProductEstimate({ sellingPrice, materialSlug, materialName }) {
+  const { user, loading } = useAuth()
   const { addItem } = useCart()
+  const canUseCart = !loading && user?.role !== 'admin'
   const [quantityText, setQuantityText] = useState('1')
   const [formError, setFormError] = useState('')
   const [added, setAdded] = useState(false)
@@ -60,13 +63,15 @@ export default function ProductEstimate({ sellingPrice, materialSlug, materialNa
       {quantity == null && <p className="text-sm text-neutral-600">Enter a quantity of at least 1.</p>}
       {quantity != null && !hasPrice && <p className="text-sm text-neutral-600">This material does not have a selling price yet.</p>}
       {formError && <p className="text-sm text-red-600">{formError}</p>}
-      {added && (
+      {canUseCart && added && (
         <p className="text-sm text-neutral-700">
           Added to cart.{' '}
           <Link to="/cart" className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">View cart</Link>
         </p>
       )}
-      <button type="button" className="btn btn-primary w-fit" onClick={addToCart}>Add to Cart</button>
+      {canUseCart && (
+        <button type="button" className="btn btn-primary w-fit" onClick={addToCart}>Add to Cart</button>
+      )}
     </div>
   )
 }

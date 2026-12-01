@@ -4,7 +4,6 @@ import Field from '../../components/forms/Field'
 import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
-import { withNotes } from '../../components/PrintNotes'
 import { formatPesos } from '../../lib/money'
 import { useApi } from '../../hooks/useApi'
 
@@ -33,7 +32,8 @@ export default function OrderForm() {
   const [paymentId, setPaymentId] = useState('')
   const [deliveryId, setDeliveryId] = useState('')
   const [municipality, setMunicipality] = useState('')
-  const [notes, setNotes] = useState('')
+  const [userNotes, setUserNotes] = useState('')
+  const [adminNotes, setAdminNotes] = useState('')
   const [assistanceFee, setAssistanceFee] = useState(0)
   const [discountAmount, setDiscountAmount] = useState(0)
   const [lines, setLines] = useState([blankLine()])
@@ -56,7 +56,8 @@ export default function OrderForm() {
         setMunicipality(order.municipality || '')
         setAssistanceFee(Number(order.assistance_fee || 0))
         setDiscountAmount(Number(order.discount_amount || 0))
-        setNotes(order.notes || '')
+        setUserNotes(order.notes || '')
+        setAdminNotes(order.admin_notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
       })
       .catch((err) => {
@@ -105,7 +106,7 @@ export default function OrderForm() {
       payment_mode_id: Number(paymentId),
       delivery_mode_id: Number(deliveryId),
       municipality,
-      notes,
+      admin_notes: adminNotes,
       items: lines.map((line) => ({ material_id: Number(line.material_id), quantity: wholeQuantity(line.quantity) })),
     }
 
@@ -123,7 +124,7 @@ export default function OrderForm() {
   return (
     <form onSubmit={save} className="grid max-w-3xl gap-5" noValidate>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-medium">{id ? orderNumber || 'Edit order' : 'New sales order'}</h2>
+        <h2 className="text-xl font-medium">{id ? (orderNumber ? `DR No. ${orderNumber}` : 'Edit order') : 'New sales order'}</h2>
         <Link to="/admin/orders" className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">Back to orders</Link>
       </div>
 
@@ -208,10 +209,14 @@ export default function OrderForm() {
         </button>
       </div>
 
-      <Field label="Notes" name="notes">
-        <textarea id="notes" className="input min-h-24" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+      <div>
+        <p className="text-sm font-medium">Notes by user</p>
+        <p className="mt-1 text-sm text-neutral-700">{userNotes || 'The buyer did not write a note.'}</p>
+      </div>
+      <Field label="Admin notes" name="admin-notes">
+        <textarea id="admin-notes" className="input min-h-24" maxLength={2000} value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} />
       </Field>
-      <p className="-mt-2 text-sm text-neutral-600">These notes are saved on the order and printed on the receipt and purchase order. The printout keeps the first 400 characters.</p>
+      <p className="-mt-2 text-sm text-neutral-600">Admin notes are printed on the admin receipt and purchase order. The buyer does not see them, and the buyer’s note stays as written.</p>
 
       <div className="rounded-2xl bg-sand p-4 text-sm">
         <p>Goods: {formatPesos(goods)}</p>
@@ -224,9 +229,9 @@ export default function OrderForm() {
 
       {id && (
         <p className="text-sm">
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={withNotes(`/api/admin/orders/${id}/delivery-receipt.pdf`, notes)}>Delivery receipt</a>
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
           <span className="mx-2 text-neutral-300">/</span>
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={withNotes(`/api/admin/orders/${id}/purchase-order.pdf`, notes)}>Purchase order</a>
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
         </p>
       )}
 

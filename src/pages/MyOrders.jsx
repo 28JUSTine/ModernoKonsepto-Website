@@ -4,7 +4,6 @@ import PageHeader from '../components/PageHeader'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useAuth } from '../context/AuthContext'
 import { useApi } from '../hooks/useApi'
-import PrintNotes from '../components/PrintNotes'
 import BrandName from '../components/BrandName'
 import { formatPesos } from '../lib/money'
 
@@ -31,7 +30,7 @@ export default function MyOrders() {
             {orders.data.map((order) => (
               <article key={order.id} className="rounded-2xl border border-neutral-200 p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="text-lg font-medium">{order.order_number}</h2>
+                  <h2 className="text-lg font-medium">DR No. {order.order_number}</h2>
                   <p className="font-medium">{formatPesos(order.total)}</p>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
@@ -53,12 +52,10 @@ export default function MyOrders() {
                   ))}
                 </ul>
                 <p className="mt-3 text-sm text-neutral-600">{order.payment_mode.details}</p>
-                <div className="mt-4">
-                  <PrintNotes
-                    defaultNotes={order.notes || ''}
-                    links={[{ href: `/api/orders/${order.id}/delivery-receipt.pdf`, label: 'Download delivery receipt' }]}
-                  />
-                </div>
+                {order.notes && <p className="mt-3 text-sm">Notes by user: {order.notes}</p>}
+                <p className="mt-4 text-sm">
+                  <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/orders/${order.id}/delivery-receipt.pdf`}>Download delivery receipt</a>
+                </p>
               </article>
             ))}
           </div>

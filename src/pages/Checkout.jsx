@@ -165,7 +165,7 @@ export default function Checkout() {
       <PageHeader
         title="Sales order"
         description="These are the materials from the cart. You can still change the quantity or remove a line before confirming."
-        crumbs={[{ label: 'Cart', to: '/cart' }, { label: 'Sales order' }]}
+        crumbs={!loading && user?.role !== 'admin' ? [{ label: 'Cart', to: '/cart' }, { label: 'Sales order' }] : [{ label: 'Sales order' }]}
       />
       <section className="container-page py-10">
         {loading && <Loading />}
@@ -243,8 +243,9 @@ export default function Checkout() {
 
           {buyer && (
             <label className="grid max-w-3xl gap-1 text-sm">
-              <span className="font-medium">Notes</span>
+              <span className="font-medium">Notes by user</span>
               <textarea className="input min-h-24" maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
+              <span className="text-neutral-600">These notes are printed on the receipt. An admin can read them and cannot change them.</span>
             </label>
           )}
 
