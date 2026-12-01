@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import PrintNotes from '../../components/PrintNotes'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
@@ -25,7 +24,7 @@ export default function Orders() {
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
               <tr>
-                <th className="py-3 pr-4 font-medium">Order</th>
+                <th className="py-3 pr-4 font-medium">DR No.</th>
                 <th className="py-3 pr-4 font-medium">Buyer</th>
                 <th className="py-3 pr-4 font-medium">Page</th>
                 <th className="py-3 pr-4 font-medium">Total</th>
@@ -44,13 +43,9 @@ export default function Orders() {
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   <td className="py-3">
-                    <PrintNotes
-                      defaultNotes={order.notes || ''}
-                      links={[
-                        { href: `/api/admin/orders/${order.id}/delivery-receipt.pdf`, label: 'Receipt' },
-                        { href: `/api/admin/orders/${order.id}/purchase-order.pdf`, label: 'Purchase order' },
-                      ]}
-                    />
+                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
+                    <span className="mx-2 text-neutral-300">/</span>
+                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/purchase-order.pdf`}>Purchase order</a>
                   </td>
                 </tr>
               ))}
