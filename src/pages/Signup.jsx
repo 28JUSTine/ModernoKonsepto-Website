@@ -20,6 +20,7 @@ export default function Signup() {
       email: String(data.get('email') || '').trim(),
       phone: String(data.get('phone') || '').trim(),
       birth_date: String(data.get('birth_date') || ''),
+      location: String(data.get('location') || '').trim(),
       password: String(data.get('password') || ''),
     }
     const confirm = String(data.get('confirm') || '')
@@ -27,6 +28,7 @@ export default function Signup() {
     if (body.name.length < 2) nextErrors.name = 'Please enter at least 2 characters.'
     if (!body.email.includes('@')) nextErrors.email = 'Please enter a valid email address.'
     if (body.phone.length < 7) nextErrors.phone = 'Please enter a mobile number.'
+    if (body.location.length < 2) nextErrors.location = 'Please enter your location.'
     if (!body.birth_date) nextErrors.birth_date = 'This field is required.'
     else if (body.birth_date > new Date().toISOString().slice(0, 10)) nextErrors.birth_date = "Birth date can't be in the future."
     if (body.password.length < 8) nextErrors.password = 'Please enter at least 8 characters.'
@@ -51,7 +53,7 @@ export default function Signup() {
     <>
       <PageHeader
         title="Create an account"
-        description="Name, mobile number, email, and birth date are required before buying, so orders are tied to a real person."
+        description="Name, mobile number, email, birth date, and location are required before buying, so orders are tied to a real person."
         crumbs={[{ label: 'Sign up' }]}
       />
       <section className="container-page py-10 sm:py-14">
@@ -64,6 +66,9 @@ export default function Signup() {
           </Field>
           <Field label="Mobile number" name="phone" required error={errors.phone}>
             <input id="phone" name="phone" type="tel" className="input" autoComplete="tel" placeholder="09XX XXX XXXX" required />
+          </Field>
+          <Field label="Location" name="location" required error={errors.location}>
+            <input id="location" name="location" className="input" autoComplete="address-level2" placeholder="City or municipality" required />
           </Field>
           <Field label="Birth date" name="birth_date" required error={errors.birth_date}>
             <input id="birth_date" name="birth_date" type="date" className="input" required />

@@ -8,6 +8,7 @@ const EMPTY = {
   name: '',
   email: '',
   phone: '',
+  location: '',
   birth_date: '',
   role: 'buyer',
   password: '',
@@ -32,6 +33,7 @@ export default function AccountForm() {
           name: account.name,
           email: account.email,
           phone: account.phone,
+          location: account.location || '',
           birth_date: account.birth_date,
           role: account.role,
           password: '',
@@ -50,6 +52,7 @@ export default function AccountForm() {
     if (form.name.trim().length < 2) next.name = 'Please enter at least 2 characters.'
     if (!form.email.trim()) next.email = 'Please enter a valid email address.'
     if (form.phone.trim().length < 7) next.phone = 'Please enter at least 7 characters.'
+    if (form.location.trim().length < 2) next.location = 'Please enter the location.'
     if (!form.birth_date) next.birth_date = 'This field is required.'
     if (form.role !== 'admin' && form.role !== 'buyer') next.role = 'Choose admin or buyer.'
     if (isNew && form.password.length < 8) next.password = 'Please enter at least 8 characters.'
@@ -68,6 +71,7 @@ export default function AccountForm() {
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim(),
+      location: form.location.trim(),
       birth_date: form.birth_date,
       role: form.role,
       password: form.password || null,
@@ -103,6 +107,9 @@ export default function AccountForm() {
       </Field>
       <Field label="Phone" name="phone" required error={errors.phone}>
         <input id="phone" className="input" value={form.phone} onChange={(event) => update('phone', event.target.value)} />
+      </Field>
+      <Field label="Location" name="location" required error={errors.location}>
+        <input id="location" className="input" value={form.location} onChange={(event) => update('location', event.target.value)} />
       </Field>
       <Field label="Birth date" name="birth_date" required error={errors.birth_date}>
         <input id="birth_date" type="date" className="input" value={form.birth_date} onChange={(event) => update('birth_date', event.target.value)} />

@@ -69,7 +69,6 @@ export default function PaymentModes() {
 
   return (
     <div className="grid gap-6">
-      <p className="max-w-2xl text-sm text-neutral-600">Change the name and the instructions buyers see. The text can stay as mock data until you paste the real GCash, bank, or card details.</p>
       <form onSubmit={add} className="grid gap-4 rounded-2xl border border-neutral-200 p-5">
         <Field label="Name" name="new-payment-name">
           <input id="new-payment-name" className="input" value={name} onChange={(event) => setName(event.target.value)} />

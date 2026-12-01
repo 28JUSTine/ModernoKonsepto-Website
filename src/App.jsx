@@ -9,6 +9,7 @@ import About from './pages/About'
 import Partnership from './pages/Partnership'
 import Quotation from './pages/Quotation'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
 import Signup from './pages/Signup'
 import Cart from './pages/Cart'
 import Checkout from './pages/Checkout'
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="partnership" element={<Partnership />} />
         <Route path="quotation" element={<Quotation />} />
         <Route path="login" element={<Login />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="signup" element={<Signup />} />
         <Route path="cart" element={<Cart />} />
         <Route path="checkout" element={<Checkout />} />
