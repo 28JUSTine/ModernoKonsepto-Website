@@ -39,6 +39,7 @@ export default function Orders() {
                 <th className="py-3 pr-4 font-medium">Buyer</th>
                 <th className="py-3 pr-4 font-medium">Page</th>
                 <th className="py-3 pr-4 font-medium">Total</th>
+                <th className="py-3 pr-4 font-medium">Paid</th>
                 <th className="py-3 font-medium">Documents</th>
               </tr>
             </thead>
@@ -49,10 +50,16 @@ export default function Orders() {
                     <Link to={`/admin/orders/${order.id}`} className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">
                       {order.order_number}
                     </Link>
+                    {canSell && (
+                      <Link to={`/admin/orders/${order.id}`} className="ml-3 underline decoration-brand-500 decoration-2 underline-offset-4">
+                        Edit
+                      </Link>
+                    )}
                   </td>
                   <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
+                  <td className="py-3 pr-4">{order.payment_status === 'paid' ? 'Paid' : 'Not paid'}</td>
                   <td className="py-3">
                     {canSell && (
                       <>

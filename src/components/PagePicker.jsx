@@ -1,6 +1,6 @@
 import { brandSrc } from '../lib/brands'
 
-export default function PagePicker({ id, pages, value, onChange }) {
+export default function PagePicker({ id, pages, value, onChange, disabled = false }) {
   if (!pages.length) {
     return <p className="text-sm text-neutral-600">No pages have been added yet.</p>
   }
@@ -15,6 +15,7 @@ export default function PagePicker({ id, pages, value, onChange }) {
             key={page.id}
             type="button"
             aria-pressed={selected}
+            disabled={disabled}
             onClick={() => onChange(String(page.id))}
             className={`flex min-w-0 flex-col items-center gap-2 rounded-xl border p-3 text-center ${
               selected ? 'border-ink bg-brand-100' : 'border-neutral-200 bg-white hover:border-neutral-400'
