@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import Layout from './components/layout/Layout'
 import Home from './pages/Home'
 import Products from './pages/Products'
@@ -11,8 +11,6 @@ import Quotation from './pages/Quotation'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
 import Signup from './pages/Signup'
-import Cart from './pages/Cart'
-import Checkout from './pages/Checkout'
 import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
 import RequireAdmin from './pages/admin/RequireAdmin'
@@ -45,8 +43,8 @@ export default function App() {
         <Route path="login" element={<Login />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="signup" element={<Signup />} />
-        <Route path="cart" element={<Cart />} />
-        <Route path="checkout" element={<Checkout />} />
+        <Route path="cart" element={<Navigate to="/quotation" replace />} />
+        <Route path="checkout" element={<Navigate to="/quotation" replace />} />
         <Route path="orders" element={<MyOrders />} />
         <Route element={<RequireAdmin />}>
           <Route path="admin" element={<AdminLayout />}>

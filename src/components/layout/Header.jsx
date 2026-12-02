@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { ChevronDown, Menu, Search, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useCart } from '../../context/CartContext'
 import { useSite } from '../../context/SiteContext'
+import { isStaff } from '../../lib/roles'
 import Logo from '../Logo'
 
 const NAV_LINKS = [
@@ -18,9 +18,8 @@ const navClass = ({ isActive }) =>
 
 export default function Header() {
   const { categories } = useSite()
-  const { user, loading, logout } = useAuth()
-  const { count } = useCart()
-  const showCart = !loading && user?.role !== 'admin'
+  const { user, logout } = useAuth()
+  const showAdmin = isStaff(user)
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -108,11 +107,8 @@ export default function Header() {
           >
             {searchOpen ? <X className="size-5" /> : <Search className="size-5" />}
           </button>
-          {user?.role === 'admin' && (
+          {showAdmin && (
             <Link to="/admin" className="hidden text-sm font-medium lg:inline">Admin</Link>
-          )}
-          {showCart && (
-            <Link to="/cart" className="hidden text-sm font-medium lg:inline">Cart{count > 0 ? ` (${count})` : ''}</Link>
           )}
           {user?.role === 'buyer' && (
             <Link to="/orders" className="hidden text-sm font-medium lg:inline">My orders</Link>
@@ -167,10 +163,7 @@ export default function Header() {
               <NavLink key={link.to} to={link.to} className={(s) => `${navClass(s)} py-2`}>{link.label}</NavLink>
             ))}
             <NavLink to="/partnership" className={(s) => `${navClass(s)} py-2`}>Partner With Us</NavLink>
-            {user?.role === 'admin' && <NavLink to="/admin" className={(s) => `${navClass(s)} py-2`}>Admin</NavLink>}
-            {showCart && (
-              <NavLink to="/cart" className={(s) => `${navClass(s)} py-2`}>Cart{count > 0 ? ` (${count})` : ''}</NavLink>
-            )}
+            {showAdmin && <NavLink to="/admin" className={(s) => `${navClass(s)} py-2`}>Admin</NavLink>}
             {user?.role === 'buyer' && <NavLink to="/orders" className={(s) => `${navClass(s)} py-2`}>My orders</NavLink>}
             {user ? (
               <button type="button" onClick={() => logout()} className="py-2 text-left text-sm font-medium">Log out</button>

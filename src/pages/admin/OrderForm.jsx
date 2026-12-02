@@ -5,7 +5,9 @@ import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
 import { formatPesos, percentOf } from '../../lib/money'
+import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
+import { canOpen, isSuper } from '../../lib/roles'
 
 function blankLine() {
   return { material_id: '', quantity: '1' }
@@ -20,6 +22,10 @@ function wholeQuantity(value) {
 export default function OrderForm() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const readOnly = !isSuper(user) && canOpen(user, 'purchase_order')
+  const canSell = isSuper(user) || canOpen(user, 'sales_order')
+  const canPurchase = isSuper(user) || canOpen(user, 'purchase_order')
   const buyers = useApi('/api/admin/buyers')
   const materials = useApi('/api/admin/materials')
   const pages = useApi('/api/admin/page-names')
@@ -30,6 +36,10 @@ export default function OrderForm() {
   const discounts = useApi('/api/admin/discount-types')
 
   const [buyerId, setBuyerId] = useState('')
+  const [customerName, setCustomerName] = useState('')
+  const [contactNumber, setContactNumber] = useState('')
+  const [address, setAddress] = useState('')
+  const [city, setCity] = useState('')
   const [pageId, setPageId] = useState('')
   const [paymentId, setPaymentId] = useState('')
   const [deliveryId, setDeliveryId] = useState('')
@@ -51,7 +61,11 @@ export default function OrderForm() {
       .then((order) => {
         if (ignore) return
         setOrderNumber(order.order_number)
-        setBuyerId(String(order.buyer.id))
+        setBuyerId(order.buyer ? String(order.buyer.id) : '')
+        setCustomerName(order.customer_name || order.buyer?.name || '')
+        setContactNumber(order.contact_number || order.buyer?.phone || '')
+        setAddress(order.address || '')
+        setCity(order.city || '')
         setPageId(order.page_name_id ? String(order.page_name_id) : '')
         setPaymentId(String(order.payment_mode.id))
         setDeliveryId(order.delivery_mode ? String(order.delivery_mode.id) : '')
@@ -97,8 +111,9 @@ export default function OrderForm() {
 
   async function save(event) {
     event.preventDefault()
+    if (readOnly) return
     setFormError('')
-    if (!buyerId) return setFormError('Choose a buyer.')
+    if (customerName.trim().length < 2) return setFormError('Enter the customer name.')
     if (!pageId) return setFormError('Choose the page this sale belongs to.')
     if (!paymentId) return setFormError('Choose a payment method.')
     if (!deliveryId) return setFormError('Choose a delivery mode.')
@@ -107,7 +122,11 @@ export default function OrderForm() {
     }
 
     const body = {
-      buyer_id: Number(buyerId),
+      buyer_id: buyerId ? Number(buyerId) : null,
+      customer_name: customerName.trim(),
+      contact_number: contactNumber.trim(),
+      address: address.trim(),
+      city: city.trim(),
       page_name_id: Number(pageId),
       payment_mode_id: Number(paymentId),
       delivery_mode_id: Number(deliveryId),
@@ -136,13 +155,24 @@ export default function OrderForm() {
         <Link to="/admin/orders" className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">Back to orders</Link>
       </div>
 
-      {buyers.data.length === 0 && (
-        <p className="text-sm text-neutral-600">No buyer accounts yet. A customer has to sign up before a sale can be recorded.</p>
-      )}
+      <Field label="Customer name" name="customer-name" required>
+        <input id="customer-name" className="input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} disabled={readOnly} />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Contact number" name="contact-number">
+          <input id="contact-number" className="input" value={contactNumber} onChange={(event) => setContactNumber(event.target.value)} disabled={readOnly} />
+        </Field>
+        <Field label="City" name="city">
+          <input id="city" className="input" value={city} onChange={(event) => setCity(event.target.value)} disabled={readOnly} />
+        </Field>
+      </div>
+      <Field label="Address" name="address">
+        <input id="address" className="input" value={address} onChange={(event) => setAddress(event.target.value)} disabled={readOnly} />
+      </Field>
 
-      <Field label="Buyer" name="buyer" required>
-        <select id="buyer" className="input" value={buyerId} onChange={(event) => setBuyerId(event.target.value)}>
-          <option value="">Select a buyer</option>
+      <Field label="Buyer account" name="buyer">
+        <select id="buyer" className="input" value={buyerId} onChange={(event) => setBuyerId(event.target.value)} disabled={readOnly}>
+          <option value="">No account</option>
           {buyers.data.map((buyer) => (
             <option key={buyer.id} value={buyer.id}>{buyer.name} — {buyer.email}</option>
           ))}
@@ -255,18 +285,26 @@ export default function OrderForm() {
 
       {id && (
         <p className="text-sm">
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/sales-order.pdf`}>Sales order</a>
-          <span className="mx-2 text-neutral-300">/</span>
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
-          <span className="mx-2 text-neutral-300">/</span>
-          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
+          {canSell && (
+            <>
+              <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/sales-order.pdf`}>Sales order</a>
+              <span className="mx-2 text-neutral-300">/</span>
+              <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
+            </>
+          )}
+          {canSell && canPurchase && <span className="mx-2 text-neutral-300">/</span>}
+          {canPurchase && (
+            <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
+          )}
         </p>
       )}
 
       {formError && <p className="text-sm text-red-600">{formError}</p>}
-      <button type="submit" className="btn btn-primary w-fit" disabled={saving || buyers.data.length === 0}>
-        {saving ? 'Saving…' : 'Save order'}
-      </button>
+      {!readOnly && (
+        <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
+          {saving ? 'Saving…' : 'Save order'}
+        </button>
+      )}
     </form>
   )
 }

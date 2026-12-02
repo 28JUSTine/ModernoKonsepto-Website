@@ -23,7 +23,7 @@ export default function MyOrders() {
         {(loading || orders.loading) && <Loading />}
         {orders.error && <ErrorMessage error={orders.error} />}
         {orders.data && orders.data.length === 0 && (
-          <p className="text-neutral-600">You have not placed an order yet. Add a product to the cart, then confirm the sales order.</p>
+          <p className="text-neutral-600">You have no sales orders yet. A sales order account enters the customer and the materials.</p>
         )}
         {orders.data && orders.data.length > 0 && (
           <div className="grid gap-4">

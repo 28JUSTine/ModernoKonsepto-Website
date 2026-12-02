@@ -4,11 +4,7 @@ import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete } from '../../lib/api'
-
-function roleLabel(role) {
-  if (role === 'admin') return 'Admin'
-  return 'Buyer'
-}
+import { roleLabel } from '../../lib/roles'
 
 export default function Accounts() {
   const { user } = useAuth()

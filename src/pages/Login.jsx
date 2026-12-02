@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import Field from '../components/forms/Field'
 import PageHeader from '../components/PageHeader'
 import { useAuth } from '../context/AuthContext'
+import { isStaff } from '../lib/roles'
 
 export default function Login() {
   const { login } = useAuth()
@@ -28,7 +29,7 @@ export default function Login() {
     try {
       const user = await login({ email, password })
       const requested = location.state?.from
-      navigate(user.role === 'admin' ? requested || '/admin' : requested || '/')
+      navigate(isStaff(user) ? requested || '/admin' : requested || '/')
     } catch (err) {
       setErrors(err.fieldErrors ?? {})
       setFormError(err.message || 'Email or password is incorrect.')
@@ -39,7 +40,7 @@ export default function Login() {
 
   return (
     <>
-      <PageHeader title="Log in" description="Buyers and admins use the same page. Admins are taken to the admin area." crumbs={[{ label: 'Log in' }]} />
+      <PageHeader title="Log in" description="Buyers and staff use the same page. Staff are taken to the admin area." crumbs={[{ label: 'Log in' }]} />
       <section className="container-page py-10 sm:py-14">
         <form onSubmit={handleSubmit} className="mx-auto grid max-w-md gap-5" noValidate>
           <Field label="Email" name="email" required error={errors.email}>

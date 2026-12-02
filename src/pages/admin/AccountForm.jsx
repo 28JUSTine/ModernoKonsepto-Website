@@ -35,7 +35,7 @@ export default function AccountForm() {
           phone: account.phone,
           location: account.location || '',
           birth_date: account.birth_date,
-          role: account.role,
+          role: account.role === 'admin' ? 'super_admin' : account.role,
           password: '',
         })
       })
@@ -54,7 +54,9 @@ export default function AccountForm() {
     if (form.phone.trim().length < 7) next.phone = 'Please enter at least 7 characters.'
     if (form.location.trim().length < 2) next.location = 'Please enter the location.'
     if (!form.birth_date) next.birth_date = 'This field is required.'
-    if (form.role !== 'admin' && form.role !== 'buyer') next.role = 'Choose admin or buyer.'
+    if (!['super_admin', 'sales_order', 'purchase_order', 'accounting', 'buyer'].includes(form.role)) {
+      next.role = 'Choose a role from the list.'
+    }
     if (isNew && form.password.length < 8) next.password = 'Please enter at least 8 characters.'
     if (!isNew && form.password && form.password.length < 8) next.password = 'Please enter at least 8 characters.'
     return next
@@ -117,7 +119,10 @@ export default function AccountForm() {
       <Field label="Role" name="role" required error={errors.role}>
         <select id="role" className="input" value={form.role} onChange={(event) => update('role', event.target.value)}>
           <option value="buyer">Buyer</option>
-          <option value="admin">Admin</option>
+          <option value="sales_order">Sales order</option>
+          <option value="purchase_order">Purchase order</option>
+          <option value="accounting">Accounting</option>
+          <option value="super_admin">Super admin</option>
         </select>
       </Field>
       <Field label={isNew ? 'Password' : 'New password'} name="password" required={isNew} error={errors.password}>

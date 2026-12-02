@@ -7,7 +7,7 @@ export default function ContactSection({ site, defaultProducts, title = "We'd lo
       <div>
         <h2 className="text-3xl font-medium sm:text-4xl">{title}</h2>
         <p className="mt-4 text-neutral-600">
-          Reach out through any of the channels below, or send us the form. Attach your drawings so we can give you a more accurate quotation.
+          Enter your city or municipality. Request Quotation opens the Messenger of the page nearest to that place.
         </p>
         <ul className="mt-8 space-y-5">
           {site?.phones?.map((p) => (
