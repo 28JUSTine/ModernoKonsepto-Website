@@ -16,10 +16,13 @@ export function isSuper(user) {
 }
 
 export function isStaff(user) {
-  return isSuper(user) || user?.role === 'sales_order' || user?.role === 'purchase_order' || user?.role === 'accounting'
+  if (!user || user.role === 'buyer') return false
+  if (isSuper(user)) return true
+  if (user.role === 'sales_order' || user.role === 'purchase_order' || user.role === 'accounting') return true
+  return Array.isArray(user.permissions) && user.permissions.length > 0
 }
 
-export function canOpen(user, area) {
+export function can(user, permission) {
   if (isSuper(user)) return true
-  return user?.role === area
+  return Boolean(user?.permissions?.includes(permission))
 }

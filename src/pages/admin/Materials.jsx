@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import Pager from '../../components/Pager'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete, apiPost } from '../../lib/api'
 
 export default function Materials() {
-  const materials = useApi('/api/admin/materials')
-  const [removed, setRemoved] = useState([])
-  const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [reload, setReload] = useState(0)
   const [query, setQuery] = useState('')
+  const materials = useApi(`/api/admin/materials?page=${page}&q=${encodeURIComponent(query)}&reload=${reload}`)
+  const [error, setError] = useState('')
   const [uploadMessage, setUploadMessage] = useState(() => sessionStorage.getItem('mk-material-upload') || '')
   const [uploading, setUploading] = useState(false)
 
@@ -21,7 +23,7 @@ export default function Materials() {
     setError('')
     try {
       await apiDelete(`/api/admin/materials/${item.id}`)
-      setRemoved((ids) => [...ids, item.id])
+      setReload((current) => current + 1)
     } catch (err) {
       setError(err.message)
     }
@@ -48,11 +50,10 @@ export default function Materials() {
     }
   }
 
-  if (materials.loading) return <Loading />
+  if (materials.loading && !materials.data) return <Loading />
   if (materials.error) return <ErrorMessage error={materials.error} />
 
-  const needle = query.trim().toLowerCase()
-  const rows = materials.data.filter((item) => !removed.includes(item.id) && (!needle || item.name.toLowerCase().includes(needle)))
+  const rows = materials.data?.items ?? []
 
   return (
     <div>
@@ -60,7 +61,10 @@ export default function Materials() {
         <input
           type="search"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setPage(1)
+          }}
           placeholder="Search materials"
           className="input sm:max-w-xs"
           aria-label="Search materials"
@@ -107,6 +111,7 @@ export default function Materials() {
         </table>
         {rows.length === 0 && <p className="py-10 text-center text-neutral-500">No materials match that search.</p>}
       </div>
+      <Pager page={page} total={materials.data?.total ?? 0} onPage={setPage} />
     </div>
   )
 }

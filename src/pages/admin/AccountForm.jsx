@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Field from '../../components/forms/Field'
 import { ErrorMessage, Loading } from '../../components/Status'
+import { useApi } from '../../hooks/useApi'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
 
 const EMPTY = {
@@ -24,6 +25,8 @@ export default function AccountForm() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const roles = useApi('/api/admin/roles')
+  const choices = roles.data?.roles ?? []
 
   useEffect(() => {
     if (isNew) return
@@ -54,7 +57,7 @@ export default function AccountForm() {
     if (form.phone.trim().length < 7) next.phone = 'Please enter at least 7 characters.'
     if (form.location.trim().length < 2) next.location = 'Please enter the location.'
     if (!form.birth_date) next.birth_date = 'This field is required.'
-    if (!['super_admin', 'sales_order', 'purchase_order', 'accounting', 'buyer'].includes(form.role)) {
+    if (!choices.some((role) => role.slug === form.role)) {
       next.role = 'Choose a role from the list.'
     }
     if (isNew && form.password.length < 8) next.password = 'Please enter at least 8 characters.'
@@ -96,8 +99,9 @@ export default function AccountForm() {
     }
   }
 
-  if (loading) return <Loading />
+  if ((loading && !isNew) || (roles.loading && !roles.data)) return <Loading />
   if (loadError) return <ErrorMessage error={loadError} />
+  if (roles.error) return <ErrorMessage error={roles.error} />
 
   return (
     <form onSubmit={handleSubmit} className="grid max-w-xl gap-5" noValidate>
@@ -118,11 +122,9 @@ export default function AccountForm() {
       </Field>
       <Field label="Role" name="role" required error={errors.role}>
         <select id="role" className="input" value={form.role} onChange={(event) => update('role', event.target.value)}>
-          <option value="buyer">Buyer</option>
-          <option value="sales_order">Sales order</option>
-          <option value="purchase_order">Purchase order</option>
-          <option value="accounting">Accounting</option>
-          <option value="super_admin">Super admin</option>
+          {choices.map((role) => (
+            <option key={role.slug} value={role.slug}>{role.name}</option>
+          ))}
         </select>
       </Field>
       <Field label={isNew ? 'Password' : 'New password'} name="password" required={isNew} error={errors.password}>

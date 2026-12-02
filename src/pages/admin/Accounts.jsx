@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import Pager from '../../components/Pager'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete } from '../../lib/api'
-import { roleLabel } from '../../lib/roles'
 
 export default function Accounts() {
   const { user } = useAuth()
-  const accounts = useApi('/api/admin/accounts')
-  const [removed, setRemoved] = useState([])
+  const [page, setPage] = useState(1)
+  const [reload, setReload] = useState(0)
+  const accounts = useApi(`/api/admin/accounts?page=${page}&reload=${reload}`)
   const [error, setError] = useState('')
   const [tab, setTab] = useState('accounts')
 
@@ -18,16 +19,16 @@ export default function Accounts() {
     setError('')
     try {
       await apiDelete(`/api/admin/accounts/${account.id}`)
-      setRemoved((ids) => [...ids, account.id])
+      setReload((current) => current + 1)
     } catch (err) {
       setError(err.message)
     }
   }
 
-  if (accounts.loading) return <Loading />
+  if (accounts.loading && !accounts.data) return <Loading />
   if (accounts.error) return <ErrorMessage error={accounts.error} />
 
-  const rows = accounts.data.filter((account) => !removed.includes(account.id))
+  const rows = accounts.data?.items ?? []
 
   return (
     <div>
@@ -64,7 +65,7 @@ export default function Accounts() {
                 <td className="py-3 pr-4">{account.phone}</td>
                 {tab === 'location' && <td className="py-3 pr-4">{account.location || 'Not set'}</td>}
                 {tab === 'accounts' && <td className="py-3 pr-4">{account.birth_date}</td>}
-                <td className="py-3 pr-4">{roleLabel(account.role)}</td>
+                <td className="py-3 pr-4">{account.role_name || account.role}</td>
                 <td className="py-3 text-right whitespace-nowrap">
                   <Link to={`/admin/accounts/${account.id}`} className="underline decoration-brand-500 decoration-2 underline-offset-4">Edit</Link>
                   {user?.id !== account.id && (
@@ -76,6 +77,7 @@ export default function Accounts() {
           </tbody>
         </table>
       </div>
+      <Pager page={page} total={accounts.data?.total ?? 0} onPage={setPage} />
     </div>
   )
 }

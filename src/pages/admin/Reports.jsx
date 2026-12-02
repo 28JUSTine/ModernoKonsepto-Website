@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PRINT_NOTE_LIMIT, withNotes } from '../../components/PrintNotes'
 import Field from '../../components/forms/Field'
+import Pager from '../../components/Pager'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { formatPesos } from '../../lib/money'
@@ -67,15 +68,15 @@ function showCell(row, key) {
 }
 
 export default function Reports() {
-  const pages = useApi('/api/admin/page-names')
-  const payments = useApi('/api/admin/payment-modes')
-  const sellers = useApi('/api/admin/sellers')
+  const filters = useApi('/api/admin/report-filters')
   const [kind, setKind] = useState('sales')
   const [draft, setDraft] = useState(EMPTY_FILTERS)
   const [applied, setApplied] = useState(EMPTY_FILTERS)
+  const [requested, setRequested] = useState(false)
+  const [page, setPage] = useState(1)
   const [formError, setFormError] = useState('')
   const [printNotes, setPrintNotes] = useState('')
-  const report = useApi(`/api/admin/reports/${kind}${queryString(applied)}`)
+  const report = useApi(requested ? `/api/admin/reports/${kind}${queryString({ ...applied, page })}` : null)
 
   function update(field, value) {
     setDraft((current) => ({ ...current, [field]: value }))
@@ -92,12 +93,17 @@ export default function Reports() {
       setFormError('Enter a year between 2000 and 2100.')
       return
     }
+    setPage(1)
+    setRequested(true)
     setApplied({ ...draft })
   }
 
-  if (pages.loading || payments.loading || sellers.loading) return <Loading />
-  const listError = pages.error || payments.error || sellers.error
-  if (listError) return <ErrorMessage error={listError} />
+  if (filters.loading && !filters.data) return <Loading />
+  if (filters.error) return <ErrorMessage error={filters.error} />
+
+  const pages = filters.data?.pages ?? []
+  const payments = filters.data?.payments ?? []
+  const sellers = filters.data?.sellers ?? []
 
   const columns = kind === 'accounting' ? ACCOUNTING_COLUMNS : SALES_COLUMNS
   const downloadQuery = queryString(applied)
@@ -105,10 +111,10 @@ export default function Reports() {
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={kind === 'sales' ? 'btn btn-primary' : 'btn btn-outline'} onClick={() => setKind('sales')}>
+        <button type="button" className={kind === 'sales' ? 'btn btn-primary' : 'btn btn-outline'} onClick={() => { setKind('sales'); setPage(1) }}>
           Sales
         </button>
-        <button type="button" className={kind === 'accounting' ? 'btn btn-primary' : 'btn btn-outline'} onClick={() => setKind('accounting')}>
+        <button type="button" className={kind === 'accounting' ? 'btn btn-primary' : 'btn btn-outline'} onClick={() => { setKind('accounting'); setPage(1) }}>
           Accounting
         </button>
       </div>
@@ -134,20 +140,20 @@ export default function Reports() {
             <select id="seller" className="input" value={draft.seller} onChange={(event) => update('seller', event.target.value)}>
               <option value="">All</option>
               <option value="none">Not assigned</option>
-              {sellers.data.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
+              {sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
             </select>
           </Field>
           <Field label="Page" name="page_name">
             <select id="page_name" className="input" value={draft.page_name} onChange={(event) => update('page_name', event.target.value)}>
               <option value="">All</option>
               <option value="none">Not assigned</option>
-              {pages.data.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
+              {pages.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
             </select>
           </Field>
           <Field label="Payment mode" name="payment_mode">
             <select id="payment_mode" className="input" value={draft.payment_mode} onChange={(event) => update('payment_mode', event.target.value)}>
               <option value="">All</option>
-              {payments.data.map((mode) => <option key={mode.id} value={mode.id}>{mode.name}</option>)}
+              {payments.map((mode) => <option key={mode.id} value={mode.id}>{mode.name}</option>)}
             </select>
           </Field>
         </div>
@@ -168,6 +174,7 @@ export default function Reports() {
         </div>
       </form>
 
+      {!requested && <p className="text-neutral-600">Choose filters, then show the report.</p>}
       {report.loading && <Loading />}
       {report.error && <ErrorMessage error={report.error} />}
       {report.data && (
@@ -193,6 +200,7 @@ export default function Reports() {
               </table>
             </div>
           )}
+          <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
           <p className="mt-4 text-sm">
             {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Goods {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (

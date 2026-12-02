@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
 import BarChart from '../../components/admin/BarChart'
+import WelcomeBanner from '../../components/admin/WelcomeBanner'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { formatPesos } from '../../lib/money'
-import { isSuper } from '../../lib/roles'
+import { isSuper, roleLabel } from '../../lib/roles'
 
 function Stat({ to, label, value }) {
   return (
@@ -17,10 +18,14 @@ function Stat({ to, label, value }) {
 
 export default function AdminHome() {
   const { user } = useAuth()
-  if (!isSuper(user)) {
-    return <p className="text-neutral-600">Use the tabs above for your work.</p>
-  }
-  return <Overview />
+  const title = user?.role_name || roleLabel(user?.role)
+
+  return (
+    <div className="grid gap-6">
+      <WelcomeBanner title={title} />
+      {isSuper(user) && <Overview />}
+    </div>
+  )
 }
 
 function Overview() {
