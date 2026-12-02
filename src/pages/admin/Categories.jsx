@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Field from '../../components/forms/Field'
+import Pager from '../../components/Pager'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete, apiPost, apiPut } from '../../lib/api'
@@ -7,12 +8,13 @@ import { apiDelete, apiPost, apiPut } from '../../lib/api'
 const EMPTY = { name: '', short_name: '', description: '' }
 
 export default function Categories() {
-  const categories = useApi('/api/admin/categories')
-  const [rows, setRows] = useState(null)
+  const [page, setPage] = useState(1)
+  const [reload, setReload] = useState(0)
+  const categories = useApi(`/api/admin/categories?page=${page}&reload=${reload}`)
   const [draft, setDraft] = useState(EMPTY)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
-  const list = rows ?? categories.data
+  const list = categories.data?.items ?? []
 
   function startEdit(row) {
     setEditingId(row.id)
@@ -38,13 +40,12 @@ export default function Categories() {
       description: draft.description.trim(),
     }
     try {
-      if (editingId) {
-        const updated = await apiPut(`/api/admin/categories/${editingId}`, body)
-        setRows(list.map((row) => (row.id === updated.id ? updated : row)))
-      } else {
-        const created = await apiPost('/api/admin/categories', body)
-        setRows([...(list || []), created])
+      if (editingId) await apiPut(`/api/admin/categories/${editingId}`, body)
+      else {
+        await apiPost('/api/admin/categories', body)
+        setPage(1)
       }
+      setReload((current) => current + 1)
       cancelEdit()
     } catch (err) {
       setError(err.message)
@@ -56,14 +57,14 @@ export default function Categories() {
     setError('')
     try {
       await apiDelete(`/api/admin/categories/${row.id}`)
-      setRows(list.filter((item) => item.id !== row.id))
+      setReload((current) => current + 1)
       if (editingId === row.id) cancelEdit()
     } catch (err) {
       setError(err.message)
     }
   }
 
-  if (categories.loading) return <Loading />
+  if (categories.loading && !categories.data) return <Loading />
   if (categories.error) return <ErrorMessage error={categories.error} />
 
   return (
@@ -112,6 +113,7 @@ export default function Categories() {
           </tbody>
         </table>
       </div>
+      <Pager page={page} total={categories.data?.total ?? 0} onPage={setPage} />
     </div>
   )
 }

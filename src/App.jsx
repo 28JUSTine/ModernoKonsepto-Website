@@ -27,6 +27,7 @@ import Accounts from './pages/admin/Accounts'
 import AccountForm from './pages/admin/AccountForm'
 import Categories from './pages/admin/Categories'
 import SalesSetup from './pages/admin/SalesSetup'
+import Roles from './pages/admin/Roles'
 
 export default function App() {
   return (
@@ -63,6 +64,7 @@ export default function App() {
             <Route path="orders/new" element={<OrderForm />} />
             <Route path="orders/:id" element={<OrderForm />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="roles" element={<Roles />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

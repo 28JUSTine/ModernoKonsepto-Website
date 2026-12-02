@@ -7,10 +7,22 @@ import { apiGet, apiPost, apiPut } from '../../lib/api'
 import { formatPesos, percentOf } from '../../lib/money'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
-import { canOpen, isSuper } from '../../lib/roles'
+import { can } from '../../lib/roles'
 
 function blankLine() {
   return { material_id: '', quantity: '1' }
+}
+
+function discountOff(base, row) {
+  if (!row) return 0
+  const rounded = Math.round(base * 100) / 100
+  if (row.kind === 'amount') return Math.min(Number(row.amount) || 0, rounded)
+  return percentOf(rounded, row.percent)
+}
+
+function discountChoice(row) {
+  if (row.kind === 'amount') return `${row.name} — ${formatPesos(row.amount)}`
+  return `${row.name} — ${row.percent}%`
 }
 
 function wholeQuantity(value) {
@@ -23,17 +35,10 @@ export default function OrderForm() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const readOnly = !isSuper(user) && canOpen(user, 'purchase_order')
-  const canSell = isSuper(user) || canOpen(user, 'sales_order')
-  const canPurchase = isSuper(user) || canOpen(user, 'purchase_order')
-  const buyers = useApi('/api/admin/buyers')
-  const materials = useApi('/api/admin/materials')
-  const pages = useApi('/api/admin/page-names')
-  const payments = useApi('/api/admin/payment-modes')
-  const deliveries = useApi('/api/admin/delivery-modes')
-  const fees = useApi('/api/admin/delivery-fees')
-  const assistanceFees = useApi('/api/admin/assistance-fees')
-  const discounts = useApi('/api/admin/discount-types')
+  const canSell = can(user, 'orders.create') || can(user, 'orders.update')
+  const canPurchase = can(user, 'orders.purchase')
+  const readOnly = !canSell
+  const lookups = useApi('/api/admin/order-form')
 
   const [buyerId, setBuyerId] = useState('')
   const [customerName, setCustomerName] = useState('')
@@ -44,7 +49,6 @@ export default function OrderForm() {
   const [paymentId, setPaymentId] = useState('')
   const [deliveryId, setDeliveryId] = useState('')
   const [municipality, setMunicipality] = useState('')
-  const [userNotes, setUserNotes] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
   const [assistanceId, setAssistanceId] = useState('')
   const [discountId, setDiscountId] = useState('')
@@ -72,7 +76,6 @@ export default function OrderForm() {
         setMunicipality(order.municipality || '')
         setAssistanceId(order.assistance_fee_id ? String(order.assistance_fee_id) : '')
         setDiscountId(order.discount_type_id ? String(order.discount_type_id) : '')
-        setUserNotes(order.notes || '')
         setAdminNotes(order.admin_notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
       })
@@ -87,23 +90,31 @@ export default function OrderForm() {
     }
   }, [id])
 
-  const lists = [buyers, materials, pages, payments, deliveries, fees, assistanceFees, discounts]
-  if (lists.some((list) => list.loading) || loadingOrder) return <Loading />
-  const listError = lists.find((list) => list.error)
-  if (listError) return <ErrorMessage error={listError.error} />
+  if (lookups.loading || loadingOrder) return <Loading />
+  if (lookups.error) return <ErrorMessage error={lookups.error} />
 
-  const selectedFee = fees.data.find((row) => row.municipality === municipality)
+  const buyers = lookups.data.buyers
+  const materials = lookups.data.materials
+  const pages = lookups.data.pages
+  const payments = lookups.data.payments
+  const deliveries = lookups.data.deliveries
+  const fees = lookups.data.fees
+  const assistanceFees = lookups.data.assistance_fees
+  const discounts = lookups.data.discounts
+
+  const selectedFee = fees.find((row) => row.municipality === municipality)
   const goods = lines.reduce((sum, line) => {
-    const material = materials.data.find((row) => String(row.id) === line.material_id)
+    const material = materials.find((row) => String(row.id) === line.material_id)
     const quantity = wholeQuantity(line.quantity)
     if (!material || !quantity) return sum
     return sum + Math.round(quantity * Number(material.selling_price) * 100) / 100
   }, 0)
   const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
-  const selectedAssistance = assistanceFees.data.find((row) => String(row.id) === assistanceId)
+  const selectedAssistance = assistanceFees.find((row) => String(row.id) === assistanceId)
   const assistanceFee = selectedAssistance ? Number(selectedAssistance.fee) : 0
-  const selectedDiscount = discounts.data.find((row) => String(row.id) === discountId)
-  const discountAmount = selectedDiscount ? percentOf(goods + deliveryFee + assistanceFee, selectedDiscount.percent) : 0
+  const selectedDiscount = discounts.find((row) => String(row.id) === discountId)
+  const discountBase = goods + deliveryFee + assistanceFee
+  const discountAmount = discountOff(discountBase, selectedDiscount)
 
   function updateLine(index, field, value) {
     setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
@@ -173,21 +184,21 @@ export default function OrderForm() {
       <Field label="Buyer account" name="buyer">
         <select id="buyer" className="input" value={buyerId} onChange={(event) => setBuyerId(event.target.value)} disabled={readOnly}>
           <option value="">No account</option>
-          {buyers.data.map((buyer) => (
+          {buyers.map((buyer) => (
             <option key={buyer.id} value={buyer.id}>{buyer.name} — {buyer.email}</option>
           ))}
         </select>
       </Field>
 
       <Field label="Page" name="page" required>
-        <PagePicker id="page" pages={pages.data ?? []} value={pageId} onChange={setPageId} />
+        <PagePicker id="page" pages={pages ?? []} value={pageId} onChange={setPageId} />
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Payment method" name="payment" required>
           <select id="payment" className="input" value={paymentId} onChange={(event) => setPaymentId(event.target.value)}>
             <option value="">Select a payment method</option>
-            {payments.data.filter((mode) => mode.active).map((mode) => (
+            {payments.filter((mode) => mode.active).map((mode) => (
               <option key={mode.id} value={mode.id}>{mode.name}</option>
             ))}
           </select>
@@ -195,7 +206,7 @@ export default function OrderForm() {
         <Field label="Delivery" name="delivery" required>
           <select id="delivery" className="input" value={deliveryId} onChange={(event) => setDeliveryId(event.target.value)}>
             <option value="">Select a delivery mode</option>
-            {deliveries.data.map((mode) => (
+            {deliveries.map((mode) => (
               <option key={mode.id} value={mode.id}>{mode.name}</option>
             ))}
           </select>
@@ -205,7 +216,7 @@ export default function OrderForm() {
       <Field label="Municipality" name="municipality">
         <select id="municipality" className="input" value={municipality} onChange={(event) => setMunicipality(event.target.value)}>
           <option value="">No delivery location</option>
-          {fees.data.map((fee) => (
+          {fees.map((fee) => (
             <option key={fee.id} value={fee.municipality}>{fee.municipality}</option>
           ))}
         </select>
@@ -215,7 +226,7 @@ export default function OrderForm() {
         <Field label="Assistance fee" name="assistance-fee">
           <select id="assistance-fee" className="input" value={assistanceId} onChange={(event) => setAssistanceId(event.target.value)}>
             <option value="">No assistance</option>
-            {assistanceFees.data.map((row) => (
+            {assistanceFees.map((row) => (
               <option key={row.id} value={row.id}>{row.name} — {formatPesos(row.fee)}</option>
             ))}
           </select>
@@ -223,17 +234,13 @@ export default function OrderForm() {
         <Field label="Discount" name="discount">
           <select id="discount" className="input" value={discountId} onChange={(event) => setDiscountId(event.target.value)}>
             <option value="">No discount</option>
-            {discounts.data.map((row) => (
-              <option key={row.id} value={row.id}>{row.name} — {row.percent}%</option>
+            {discounts.map((row) => (
+              <option key={row.id} value={row.id}>{discountChoice(row)}</option>
             ))}
           </select>
         </Field>
       </div>
 
-      <div>
-        <p className="text-sm font-medium">Notes by Buyer</p>
-        <p className="mt-1 text-sm text-neutral-700">{userNotes || 'The buyer did not write a note.'}</p>
-      </div>
       <Field label="Add Notes" name="admin-notes">
         <textarea id="admin-notes" className="input min-h-24" maxLength={2000} value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} />
       </Field>
@@ -249,7 +256,7 @@ export default function OrderForm() {
               onChange={(event) => updateLine(index, 'material_id', event.target.value)}
             >
               <option value="">Select a material</option>
-              {materials.data.map((material) => (
+              {materials.map((material) => (
                 <option key={material.id} value={material.id}>{material.name}</option>
               ))}
             </select>
