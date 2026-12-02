@@ -1,20 +1,27 @@
 import { Link } from 'react-router'
 import { ErrorMessage, Loading } from '../../components/Status'
+import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
 import { formatPesos } from '../../lib/money'
+import { canOpen, isSuper } from '../../lib/roles'
 
 export default function Orders() {
+  const { user } = useAuth()
   const orders = useApi('/api/admin/orders')
+  const canSell = isSuper(user) || canOpen(user, 'sales_order')
+  const canPurchase = isSuper(user) || canOpen(user, 'purchase_order')
 
   if (orders.loading) return <Loading />
   if (orders.error) return <ErrorMessage error={orders.error} />
 
   return (
     <div>
-      <div className="flex justify-end">
-        <Link to="/admin/orders/new" className="btn btn-primary">New order</Link>
-      </div>
+      {canSell && (
+        <div className="flex justify-end">
+          <Link to="/admin/orders/new" className="btn btn-primary">New order</Link>
+        </div>
+      )}
 
       {orders.data.length === 0 && <p className="mt-6 text-neutral-600">No sales orders yet.</p>}
 
@@ -38,15 +45,21 @@ export default function Orders() {
                       {order.order_number}
                     </Link>
                   </td>
-                  <td className="py-3 pr-4">{order.buyer.name}</td>
+                  <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   <td className="py-3">
-                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
-                    <span className="mx-2 text-neutral-300">/</span>
-                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
-                    <span className="mx-2 text-neutral-300">/</span>
-                    <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/purchase-order.pdf`}>Purchase order</a>
+                    {canSell && (
+                      <>
+                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
+                        <span className="mx-2 text-neutral-300">/</span>
+                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
+                      </>
+                    )}
+                    {canSell && canPurchase && <span className="mx-2 text-neutral-300">/</span>}
+                    {canPurchase && (
+                      <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/purchase-order.pdf`}>Purchase order</a>
+                    )}
                   </td>
                 </tr>
               ))}

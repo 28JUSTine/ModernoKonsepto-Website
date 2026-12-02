@@ -1,86 +1,83 @@
-import { LoaderCircle, Paperclip } from 'lucide-react'
 import { useState } from 'react'
-import { useFormSubmit } from '../../hooks/useFormSubmit'
+import { apiPost } from '../../lib/api'
 import Field from './Field'
-import FormStatus from './FormStatus'
-
-const PROJECT_TYPES = ['Residential', 'Commercial', 'Hospitality', 'Other']
 
 export default function QuotationForm({ defaultProducts = '' }) {
-  const { submit, submitting, status, fieldErrors } = useFormSubmit('/api/quotations')
-  const [fileName, setFileName] = useState('')
+  const [location, setLocation] = useState('')
+  const [error, setError] = useState('')
+  const [pages, setPages] = useState([])
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(e) {
-    e.preventDefault()
-    const form = e.currentTarget
-    const data = new FormData(form)
-    if (!data.get('attachment')?.name) data.delete('attachment')
-    submit(data, {
-      onSuccess: () => {
-        form.reset()
-        setFileName('')
-      },
-    })
+  function openMessenger(page) {
+    if (!page.messenger_url) return
+    try {
+      const url = new URL(page.messenger_url)
+      if (defaultProducts && !url.searchParams.has('text')) {
+        url.searchParams.set('text', `Quotation for ${defaultProducts}`)
+      }
+      window.location.assign(url.toString())
+    } catch {
+      window.location.assign(page.messenger_url)
+    }
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setPages([])
+    if (location.trim().length < 2) {
+      setError('Enter the city or municipality.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      const matches = await apiPost('/api/quotation-pages', { location: location.trim() })
+      if (matches.length === 1 && matches[0].messenger_url) {
+        openMessenger(matches[0])
+        return
+      }
+      setPages(matches)
+    } catch (err) {
+      setError(err.message || 'That location could not be matched.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 sm:grid-cols-2" noValidate>
-      <Field label="Full name" name="name" required error={fieldErrors.name}>
-        <input id="name" name="name" className="input" autoComplete="name" required />
-      </Field>
-      <Field label="Email" name="email" required error={fieldErrors.email}>
-        <input id="email" name="email" type="email" className="input" autoComplete="email" required />
-      </Field>
-      <Field label="Mobile number" name="phone" required error={fieldErrors.phone}>
-        <input id="phone" name="phone" type="tel" className="input" autoComplete="tel" placeholder="09XX XXX XXXX" required />
-      </Field>
-      <Field label="Company (optional)" name="company" error={fieldErrors.company}>
-        <input id="company" name="company" className="input" autoComplete="organization" />
-      </Field>
-      <Field label="Project type" name="project_type" error={fieldErrors.project_type}>
-        <select id="project_type" name="project_type" className="input">
-          {PROJECT_TYPES.map((t) => <option key={t}>{t}</option>)}
-        </select>
-      </Field>
-      <Field label="Project location" name="location" error={fieldErrors.location}>
-        <input id="location" name="location" className="input" placeholder="City / Province" />
-      </Field>
-      <Field label="Products of interest" name="products" error={fieldErrors.products} className="sm:col-span-2">
-        <input id="products" name="products" className="input" defaultValue={defaultProducts} placeholder="e.g. Fluted WPC panels, SPC flooring" />
-      </Field>
-      <Field label="Project details" name="message" required error={fieldErrors.message} className="sm:col-span-2">
-        <textarea
-          id="message"
-          name="message"
-          rows={5}
-          className="input resize-y"
-          placeholder="Tell us about the area size, preferred colors, and timeline."
+    <form onSubmit={handleSubmit} className="grid gap-5" noValidate>
+      {defaultProducts && <p className="text-sm text-neutral-600">Quotation for {defaultProducts}.</p>}
+      <Field label="Location" name="location" required error={error}>
+        <input
+          id="location"
+          className="input"
+          value={location}
+          onChange={(event) => setLocation(event.target.value)}
+          placeholder="City or municipality, such as Bacoor"
           required
         />
       </Field>
-
-      <div className="sm:col-span-2">
-        <label className="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600 hover:border-brand-500">
-          <Paperclip className="size-4 shrink-0" />
-          <span className={fileName ? 'min-w-0 truncate' : 'min-w-0'}>{fileName || 'Attach your floor plan or drawings (PDF, JPG, PNG, DWG — max 10 MB)'}</span>
-          <input
-            type="file"
-            name="attachment"
-            accept=".pdf,.jpg,.jpeg,.png,.dwg,.dxf"
-            className="sr-only"
-            onChange={(e) => setFileName(e.target.files?.[0]?.name ?? '')}
-          />
-        </label>
-        {fieldErrors.attachment && <p className="mt-1 text-xs text-red-600">{fieldErrors.attachment}</p>}
-      </div>
-
-      <div className="flex flex-col gap-4 sm:col-span-2">
-        <FormStatus status={status} />
-        <button type="submit" className="btn btn-primary self-start" disabled={submitting}>
-          {submitting && <LoaderCircle className="size-4 animate-spin" />}
-          {submitting ? 'Sending…' : 'Send Request'}
-        </button>
-      </div>
+      <button type="submit" className="btn btn-primary w-fit" disabled={submitting}>
+        {submitting ? 'Finding the page…' : 'Request Quotation'}
+      </button>
+      {pages.length > 0 && (
+        <div className="grid gap-3">
+          <p className="text-sm text-neutral-700">Choose the page nearest to {location.trim()}.</p>
+          {pages.map((page) => (
+            <div key={page.id} className="rounded-xl border border-neutral-200 p-4">
+              <p className="font-medium">{page.name}</p>
+              <p className="mt-1 text-sm text-neutral-600">{page.city || 'Location not set'}</p>
+              {page.messenger_url ? (
+                <button type="button" className="btn btn-primary mt-3" onClick={() => openMessenger(page)}>
+                  Open Messenger
+                </button>
+              ) : (
+                <p className="mt-3 text-sm text-neutral-600">The Messenger link for this page is not set yet.</p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </form>
   )
 }

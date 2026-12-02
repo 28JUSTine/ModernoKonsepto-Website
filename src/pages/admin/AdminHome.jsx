@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import BarChart from '../../components/admin/BarChart'
 import { ErrorMessage, Loading } from '../../components/Status'
+import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { formatPesos } from '../../lib/money'
+import { isSuper } from '../../lib/roles'
 
 function Stat({ to, label, value }) {
   return (
@@ -14,6 +16,14 @@ function Stat({ to, label, value }) {
 }
 
 export default function AdminHome() {
+  const { user } = useAuth()
+  if (!isSuper(user)) {
+    return <p className="text-neutral-600">Use the tabs above for your work.</p>
+  }
+  return <Overview />
+}
+
+function Overview() {
   const overview = useApi('/api/admin/overview')
 
   if (overview.loading) return <Loading />

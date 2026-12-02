@@ -1,14 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
-import { apiDelete } from '../../lib/api'
+import { apiDelete, apiPost } from '../../lib/api'
 
 export default function Materials() {
   const materials = useApi('/api/admin/materials')
   const [removed, setRemoved] = useState([])
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [uploadMessage, setUploadMessage] = useState(() => sessionStorage.getItem('mk-material-upload') || '')
+  const [uploading, setUploading] = useState(false)
+
+  useEffect(() => {
+    sessionStorage.removeItem('mk-material-upload')
+  }, [])
 
   async function remove(item) {
     if (!window.confirm(`Delete ${item.name}?`)) return
@@ -18,6 +24,27 @@ export default function Materials() {
       setRemoved((ids) => [...ids, item.id])
     } catch (err) {
       setError(err.message)
+    }
+  }
+
+  async function upload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setError('')
+    setUploadMessage('')
+    setUploading(true)
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const result = await apiPost('/api/admin/materials/upload', body)
+      const problems = result.errors?.length ? ` ${result.errors.length} row${result.errors.length === 1 ? '' : 's'} need a look.` : ''
+      sessionStorage.setItem('mk-material-upload', `Added ${result.created}. Updated ${result.updated}.${problems}`)
+      window.location.reload()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setUploading(false)
     }
   }
 
@@ -38,8 +65,16 @@ export default function Materials() {
           className="input sm:max-w-xs"
           aria-label="Search materials"
         />
-        <Link to="/admin/materials/new" className="btn btn-primary">Add material</Link>
+        <div className="flex flex-wrap gap-3">
+          <a className="btn btn-outline" href="/api/admin/materials/template.xlsx">Excel template</a>
+          <label className="btn btn-outline cursor-pointer">
+            {uploading ? 'Uploading…' : 'Upload Excel'}
+            <input type="file" accept=".xlsx" className="sr-only" onChange={upload} disabled={uploading} />
+          </label>
+          <Link to="/admin/materials/new" className="btn btn-primary">Add material</Link>
+        </div>
       </div>
+      {uploadMessage && <p className="mt-4 text-sm text-neutral-700">{uploadMessage}</p>}
       {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
