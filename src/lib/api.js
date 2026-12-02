@@ -73,6 +73,10 @@ export function apiPut(path, body) {
   return jsonRequest(path, 'PUT', body)
 }
 
+export function apiPatch(path, body) {
+  return jsonRequest(path, 'PATCH', body)
+}
+
 export function apiDelete(path) {
   return request(path, { method: 'DELETE' })
 }

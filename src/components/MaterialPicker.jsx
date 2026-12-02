@@ -1,144 +1,117 @@
-import { useEffect, useMemo, useState } from 'react'
-import { buildCatalog } from '../lib/catalogTree'
+import { useMemo, useState } from 'react'
 
-function walk(nodes, trail, into) {
-  for (const node of nodes) {
-    if (node.slug) {
-      into.push({ slug: node.slug, trail })
-    } else if (node.children) {
-      walk(node.children, [...trail, node.name], into)
-    }
-  }
-}
-
-function placeMaterials(materials) {
-  const catalog = buildCatalog(materials)
-  const rows = []
-  walk(catalog.Indoor, [], rows)
-  walk(catalog.Outdoor, [], rows)
-  const bySlug = new Map(materials.map((item) => [item.slug, item]))
-  return rows.map((row) => {
-    const material = bySlug.get(row.slug)
-    const category = row.trail[0] || 'Other'
-    const subcategory = row.trail.slice(1).join(' / ') || category
-    return { ...material, category, subcategory }
+function groupMaterials(materials) {
+  const sorted = [...materials].sort((left, right) => {
+    const byCategory = (left.category_name || '').localeCompare(right.category_name || '')
+    if (byCategory !== 0) return byCategory
+    return left.name.localeCompare(right.name)
   })
-}
 
-function unique(items, field, match) {
   const names = []
-  for (const item of items) {
-    if (match && !match(item)) continue
-    if (!names.includes(item[field])) names.push(item[field])
+  const byName = new Map()
+  for (const item of sorted) {
+    const name = item.category_name || 'Other'
+    if (!byName.has(name)) {
+      names.push(name)
+      byName.set(name, [])
+    }
+    byName.get(name).push(item)
   }
-  return names
+  return { names, byName }
 }
 
 export default function MaterialPicker({ materials, value, onChange, disabled, lineNumber }) {
-  const placed = useMemo(() => placeMaterials(materials), [materials])
-  const selected = placed.find((item) => String(item.id) === String(value))
-  const [category, setCategory] = useState(selected?.category || '')
-  const [subcategory, setSubcategory] = useState(selected?.subcategory || '')
+  const groups = useMemo(() => groupMaterials(materials), [materials])
+  const selected = materials.find((item) => String(item.id) === String(value))
+  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [categoryName, setCategoryName] = useState('')
 
-  useEffect(() => {
-    if (!selected) return
-    setCategory(selected.category)
-    setSubcategory(selected.subcategory)
-  }, [selected])
-
-  const categories = unique(placed, 'category')
-  const subcategories = unique(placed, 'subcategory', (item) => item.category === category)
-  const choices = placed.filter((item) => item.category === category && item.subcategory === subcategory)
   const needle = query.trim().toLowerCase()
   const matches = needle
-    ? placed
-        .filter((item) => `${item.name} ${item.category} ${item.subcategory}`.toLowerCase().includes(needle))
-        .slice(0, 8)
+    ? materials.filter((item) => `${item.name} ${item.category_name || ''}`.toLowerCase().includes(needle))
     : []
+  const materialsInCategory = categoryName ? groups.byName.get(categoryName) || [] : []
 
-  function chooseCategory(next) {
-    const nextSubs = unique(placed, 'subcategory', (item) => item.category === next)
-    setCategory(next)
-    setSubcategory(nextSubs.length === 1 ? nextSubs[0] : '')
-    onChange('')
-  }
-
-  function chooseSubcategory(next) {
-    setSubcategory(next)
-    onChange('')
-  }
-
-  function chooseMatch(item) {
-    setCategory(item.category)
-    setSubcategory(item.subcategory)
-    setQuery('')
+  function choose(item) {
     onChange(String(item.id))
+    setQuery('')
+    setCategoryName('')
+    setOpen(false)
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="relative">
       <input
         className="input"
-        aria-label={`Search material ${lineNumber}`}
-        placeholder="Search or type a material"
-        value={query}
+        aria-label={`Material ${lineNumber}`}
+        placeholder="Search or choose a material"
         disabled={disabled}
-        onChange={(event) => setQuery(event.target.value)}
+        value={open ? query : selected?.name || ''}
+        onFocus={() => {
+          setOpen(true)
+          setQuery('')
+          setCategoryName('')
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value)
+          setCategoryName('')
+          setOpen(true)
+        }}
+        onBlur={() => setOpen(false)}
       />
-      {needle && matches.length === 0 && <p className="text-sm text-neutral-600">No materials match that search.</p>}
-      {matches.length > 0 && (
-        <ul className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
-          {matches.map((item) => (
-            <li key={item.id} className="border-b border-neutral-100 last:border-b-0">
+      {open && !disabled && (
+        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-lg">
+          {needle && matches.length === 0 && (
+            <p className="px-3 py-2 text-sm text-neutral-600">No materials match that search.</p>
+          )}
+          {needle && matches.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-100"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(item)}
+            >
+              {item.category_name} / {item.name}
+            </button>
+          ))}
+          {!needle && !categoryName && groups.names.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="block w-full px-3 py-2 text-left text-sm font-medium hover:bg-brand-100"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setCategoryName(name)}
+            >
+              {name}
+            </button>
+          ))}
+          {!needle && categoryName && (
+            <>
               <button
                 type="button"
-                className="w-full px-3 py-2 text-left text-sm hover:bg-brand-100"
-                disabled={disabled}
-                onClick={() => chooseMatch(item)}
+                className="block w-full border-b border-neutral-100 px-3 py-2 text-left text-sm text-neutral-600 hover:bg-brand-100"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setCategoryName('')}
               >
-                {item.category} / {item.subcategory} / {item.name}
+                Categories
               </button>
-            </li>
-          ))}
-        </ul>
+              {materialsInCategory.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="block w-full px-3 py-2 text-left text-sm hover:bg-brand-100"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => choose(item)}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
       )}
-      <select
-        className="input"
-        aria-label={`Category ${lineNumber}`}
-        value={category}
-        disabled={disabled}
-        onChange={(event) => chooseCategory(event.target.value)}
-      >
-        <option value="">Select a category</option>
-        {categories.map((name) => (
-          <option key={name} value={name}>{name}</option>
-        ))}
-      </select>
-      <select
-        className="input"
-        aria-label={`Subcategory ${lineNumber}`}
-        value={subcategory}
-        disabled={disabled || !category}
-        onChange={(event) => chooseSubcategory(event.target.value)}
-      >
-        <option value="">Select a subcategory</option>
-        {subcategories.map((name) => (
-          <option key={name} value={name}>{name}</option>
-        ))}
-      </select>
-      <select
-        className="input"
-        aria-label={`Material ${lineNumber}`}
-        value={choices.some((item) => String(item.id) === String(value)) ? value : ''}
-        disabled={disabled || !subcategory}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">Select a material</option>
-        {choices.map((item) => (
-          <option key={item.id} value={String(item.id)}>{item.name}</option>
-        ))}
-      </select>
     </div>
   )
 }
