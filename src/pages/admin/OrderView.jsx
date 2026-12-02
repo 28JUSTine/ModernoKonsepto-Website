@@ -37,7 +37,7 @@ export default function OrderView() {
   const numberLabel = quotation ? 'Quote No.' : 'DR No.'
 
   return (
-    <div className="grid max-w-3xl gap-6">
+    <div className="grid max-w-5xl gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-medium">{numberLabel} {data.order_number}</h2>
         <div className="flex gap-4 text-sm">
@@ -47,6 +47,47 @@ export default function OrderView() {
           <Link to={back} className="self-center underline decoration-brand-500 decoration-2 underline-offset-4">
             {quotation ? 'Back to quotations' : 'Back to orders'}
           </Link>
+        </div>
+      </div>
+
+      <section className="overflow-hidden rounded-2xl border-2 border-ink">
+        <div className="bg-brand-500 px-4 py-3">
+          <h3 className="text-lg font-medium">Materials</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] text-left text-sm">
+            <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
+              <tr>
+                <th className="px-4 py-3 font-medium">Material</th>
+                <th className="px-4 py-3 font-medium">Qty</th>
+                <th className="px-4 py-3 text-right font-medium">Unit price</th>
+                <th className="px-4 py-3 text-right font-medium">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.items.map((item) => (
+                <tr key={item.material_id} className="border-b border-neutral-100">
+                  <td className="px-4 py-3 font-medium">{item.name}</td>
+                  <td className="px-4 py-3">{item.quantity}</td>
+                  <td className="px-4 py-3 text-right">{formatPesos(item.unit_price)}</td>
+                  <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div className="grid gap-4 text-sm sm:grid-cols-2">
+        <div className="grid gap-1">
+          <p>Assistance fee: {formatPesos(data.assistance_fee)}</p>
+          <p>Items: {formatPesos(data.goods_total)}</p>
+          <p>Delivery fee: {formatPesos(data.delivery_fee)}</p>
+        </div>
+        <div className="grid gap-1 sm:text-right">
+          <p>Discount: {formatPesos(data.discount_amount)}</p>
+          <p className="text-base font-medium">Net total: {formatPesos(data.total)}</p>
+          <p>Balance: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}</p>
         </div>
       </div>
 
@@ -60,10 +101,7 @@ export default function OrderView() {
         <Row label="Payment method" value={data.payment_mode?.name} />
         <Row label="Delivery" value={data.delivery_mode?.name} />
         <Row label="Municipality" value={data.municipality} />
-        <Row label="Assistance fee" value={formatPesos(data.assistance_fee)} />
-        <Row label="Discount" value={formatPesos(data.discount_amount)} />
         <Row label="Discount applies to" value={SCOPE_LABELS[data.discount_scope] || 'Whole order'} />
-        <Row label="Balance" value={data.balance == null ? '-' : formatPesos(data.balance)} />
         <Row label="Payment status" value={paymentLabel(data.payment_status)} />
       </dl>
 
@@ -73,23 +111,6 @@ export default function OrderView() {
           <p className="mt-1 whitespace-pre-wrap">{data.admin_notes}</p>
         </div>
       )}
-
-      <div>
-        <p className="text-sm font-medium">Materials</p>
-        <ul className="mt-2 text-sm">
-          {data.items.map((item) => (
-            <li key={item.material_id}>{item.quantity} × {item.name}</li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="rounded-2xl bg-sand p-4 text-sm">
-        <p>Goods: {formatPesos(data.goods_total)}</p>
-        <p className="mt-1">Delivery fee: {formatPesos(data.delivery_fee)}</p>
-        <p className="mt-1">Assistance fee: {formatPesos(data.assistance_fee)}</p>
-        <p className="mt-1">Discount: {formatPesos(data.discount_amount)}</p>
-        <p className="mt-2 text-base font-medium">Net total: {formatPesos(data.total)}</p>
-      </div>
 
       {!quotation && canEdit && (
         <p className="text-sm">

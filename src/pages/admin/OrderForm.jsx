@@ -5,7 +5,7 @@ import MaterialPicker from '../../components/MaterialPicker'
 import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
-import { formatPesos, percentOf } from '../../lib/money'
+import { formatPesos } from '../../lib/money'
 import { paymentLabel, statusFromBalance } from '../../lib/payment'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
@@ -13,18 +13,6 @@ import { can } from '../../lib/roles'
 
 function blankLine() {
   return { material_id: '', quantity: '1' }
-}
-
-function discountOff(base, row) {
-  if (!row) return 0
-  const rounded = Math.round(base * 100) / 100
-  if (row.kind === 'amount') return Math.min(Number(row.amount) || 0, rounded)
-  return percentOf(rounded, row.percent)
-}
-
-function discountChoice(row) {
-  if (row.kind === 'amount') return `${row.name} — ${formatPesos(row.amount)}`
-  return `${row.name} — ${row.percent}%`
 }
 
 function wholeQuantity(value) {
@@ -56,7 +44,6 @@ export default function OrderForm({ kind = 'order' }) {
   const [municipality, setMunicipality] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
   const [assistanceId, setAssistanceId] = useState('')
-  const [discountId, setDiscountId] = useState('')
   const [discountScope, setDiscountScope] = useState('order')
   const [manualDiscount, setManualDiscount] = useState('')
   const [balance, setBalance] = useState('')
@@ -84,9 +71,8 @@ export default function OrderForm({ kind = 'order' }) {
         setMunicipality(order.municipality || '')
         setAssistanceId(order.assistance_fee_id ? String(order.assistance_fee_id) : 'none')
         setDocumentKind(order.kind === 'quotation' ? 'quotation' : 'order')
-        setDiscountId(order.discount_type_id ? String(order.discount_type_id) : 'none')
         setDiscountScope(order.discount_scope || 'order')
-        setManualDiscount(order.manual_discount ? String(order.manual_discount) : '')
+        setManualDiscount(Number(order.discount_amount) > 0 ? String(order.discount_amount) : '')
         setBalance(order.balance == null ? '' : String(order.balance))
         setAdminNotes(order.admin_notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
@@ -112,7 +98,6 @@ export default function OrderForm({ kind = 'order' }) {
   const deliveries = lookups.data.deliveries
   const fees = lookups.data.fees
   const assistanceFees = lookups.data.assistance_fees
-  const discounts = lookups.data.discounts
 
   const selectedFee = fees.find((row) => row.municipality === municipality)
   const goods = lines.reduce((sum, line) => {
@@ -124,15 +109,13 @@ export default function OrderForm({ kind = 'order' }) {
   const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
   const selectedAssistance = assistanceFees.find((row) => String(row.id) === assistanceId)
   const assistanceFee = selectedAssistance ? Number(selectedAssistance.fee) : 0
-  const selectedDiscount = discounts.find((row) => String(row.id) === discountId)
   const discountBase = discountScope === 'materials'
     ? goods
     : discountScope === 'delivery'
       ? deliveryFee
       : goods + deliveryFee + assistanceFee
   const typedDiscount = Math.max(Number(manualDiscount) || 0, 0)
-  const namedDiscount = discountOff(discountBase, selectedDiscount)
-  const discountAmount = Math.min(discountBase, namedDiscount + typedDiscount)
+  const discountAmount = Math.min(discountBase, typedDiscount)
   const netTotal = goods + deliveryFee + assistanceFee - discountAmount
   const paymentStatus = statusFromBalance(balance, netTotal)
 
@@ -154,7 +137,6 @@ export default function OrderForm({ kind = 'order' }) {
     if (!deliveryId) return setFormError('Choose a delivery mode.')
     if (!municipality) return setFormError('Choose a municipality.')
     if (!assistanceId) return setFormError('Choose an assistance fee.')
-    if (!discountId) return setFormError('Choose a discount.')
     if (!discountScope) return setFormError('Choose where the discount applies.')
     if (manualDiscount.trim() && (Number(manualDiscount) < 0 || Number.isNaN(Number(manualDiscount)))) {
       return setFormError('Enter the discount amount as a number.')
@@ -178,7 +160,7 @@ export default function OrderForm({ kind = 'order' }) {
       delivery_mode_id: Number(deliveryId),
       municipality,
       assistance_fee_id: assistanceId === 'none' ? null : Number(assistanceId),
-      discount_type_id: discountId === 'none' ? null : Number(discountId),
+      discount_type_id: null,
       discount_scope: discountScope,
       manual_discount: manualDiscount.trim() ? Number(manualDiscount) : 0,
       balance: balance.trim() === '' ? null : Number(balance),
@@ -286,19 +268,7 @@ export default function OrderForm({ kind = 'order' }) {
             ))}
           </select>
         </Field>
-        <Field label="Discount" name="discount" required>
-          <select id="discount" className="input" value={discountId} onChange={(event) => setDiscountId(event.target.value)} disabled={readOnly} required>
-            <option value="">Select a discount</option>
-            <option value="none">No discount</option>
-            {discounts.map((row) => (
-              <option key={row.id} value={row.id}>{discountChoice(row)}</option>
-            ))}
-          </select>
-        </Field>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Discount amount" name="manual-discount">
+        <Field label="Discount" name="manual-discount">
           <input
             id="manual-discount"
             className="input"
@@ -318,16 +288,12 @@ export default function OrderForm({ kind = 'order' }) {
             <option value="order">Whole order</option>
           </select>
         </Field>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Balance" name="balance">
           <input
             id="balance"
             className="input"
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
             value={balance}
             onChange={(event) => setBalance(event.target.value)}
             disabled={readOnly}
@@ -380,7 +346,7 @@ export default function OrderForm({ kind = 'order' }) {
       </div>
 
       <div className="rounded-2xl bg-sand p-4 text-sm">
-        <p>Goods: {formatPesos(goods)}</p>
+        <p>Items: {formatPesos(goods)}</p>
         <p className="mt-1">Delivery fee: {formatPesos(deliveryFee)}</p>
         <p className="mt-1">Assistance fee: {formatPesos(assistanceFee)}</p>
         <p className="mt-1">Discount: {formatPesos(discountAmount)}</p>
