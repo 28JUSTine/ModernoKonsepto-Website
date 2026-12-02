@@ -6,6 +6,7 @@ import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
+import { apiPatch } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
 import { paymentLabel } from '../../lib/payment'
 import { can } from '../../lib/roles'
@@ -13,10 +14,34 @@ import { can } from '../../lib/roles'
 export default function Orders({ kind = 'order' }) {
   const { user } = useAuth()
   const [page, setPage] = useState(1)
+  const [reload, setReload] = useState(0)
+  const [balanceError, setBalanceError] = useState('')
+  const [savingId, setSavingId] = useState(null)
   const base = kind === 'quotation' ? '/api/admin/quotations' : '/api/admin/orders'
-  const orders = useApi(`${base}?page=${page}`)
+  const orders = useApi(`${base}?page=${page}&reload=${reload}`)
   const canSell = can(user, 'orders.update')
+  const canBalance = can(user, 'orders.balance') || can(user, 'orders.update')
   const quotation = kind === 'quotation'
+
+  async function saveBalance(order, value) {
+    const typed = value.trim()
+    const current = order.balance == null ? '' : String(order.balance)
+    if (typed === current) return
+    if (typed && (Number(typed) < 0 || Number.isNaN(Number(typed)))) {
+      setBalanceError('Enter the balance as a number, or leave it blank.')
+      return
+    }
+    setBalanceError('')
+    setSavingId(order.id)
+    try {
+      await apiPatch(`/api/admin/orders/${order.id}/balance`, { balance: typed === '' ? null : Number(typed) })
+      setReload((currentReload) => currentReload + 1)
+    } catch (err) {
+      setBalanceError(err.message || 'The balance could not be saved.')
+    } finally {
+      setSavingId(null)
+    }
+  }
 
   if (orders.loading && !orders.data) return <Loading />
   if (orders.error) return <ErrorMessage error={orders.error} />
@@ -26,6 +51,7 @@ export default function Orders({ kind = 'order' }) {
   return (
     <div>
       <OrderToolbar />
+      {balanceError && <p className="mt-4 text-sm text-red-600">{balanceError}</p>}
       {rows.length === 0 && (
         <p className="mt-6 text-neutral-600">{quotation ? 'No quotations yet.' : 'No orders yet.'}</p>
       )}
@@ -38,6 +64,7 @@ export default function Orders({ kind = 'order' }) {
                 <th className="py-3 pr-4 font-medium">Buyer</th>
                 <th className="py-3 pr-4 font-medium">Page</th>
                 <th className="py-3 pr-4 font-medium">Total</th>
+                {!quotation && <th className="py-3 pr-4 font-medium">Balance</th>}
                 <th className="py-3 pr-4 font-medium">Payment status</th>
                 {!quotation && canSell && <th className="py-3 font-medium">Documents</th>}
               </tr>
@@ -53,6 +80,24 @@ export default function Orders({ kind = 'order' }) {
                   <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
+                  {!quotation && (
+                    <td className="py-3 pr-4">
+                      {canBalance ? (
+                        <input
+                          className="input w-32 py-1"
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Balance for ${order.order_number}`}
+                          defaultValue={order.balance ?? ''}
+                          key={`${order.id}-${order.balance ?? 'blank'}-${reload}`}
+                          disabled={savingId === order.id}
+                          onBlur={(event) => saveBalance(order, event.target.value)}
+                        />
+                      ) : (
+                        order.balance == null ? formatPesos(0) : formatPesos(order.balance)
+                      )}
+                    </td>
+                  )}
                   <td className="py-3 pr-4">{paymentLabel(order.payment_status)}</td>
                   {!quotation && canSell && (
                     <td className="py-3">

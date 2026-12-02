@@ -39,7 +39,7 @@ const SALES_COLUMNS = [
   ['page_name', 'Page'],
   ['payment_mode', 'Payment'],
   ['payment_status', 'Payment status'],
-  ['goods_total', 'Goods'],
+  ['goods_total', 'Items'],
   ['delivery_fee', 'Delivery fee'],
   ['total', 'Total'],
 ]
@@ -203,7 +203,7 @@ export default function Reports() {
           )}
           <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
           <p className="mt-4 text-sm">
-            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Goods {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}.
+            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (
               <> Cost {formatPesos(report.data.totals.cost_total)}. Margin {formatPesos(report.data.totals.margin)}.</>
             )}
