@@ -13,7 +13,8 @@ const GROUP_LABELS = {
   fees: 'Fees',
   payments: 'Payment modes',
   pages: 'Pages and delivery',
-  orders: 'Sales orders',
+  orders: 'Orders',
+  quotations: 'Quotations',
   reports: 'Reports',
 }
 

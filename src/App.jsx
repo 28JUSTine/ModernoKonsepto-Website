@@ -22,6 +22,8 @@ import DeliveryFees from './pages/admin/DeliveryFees'
 import PaymentModes from './pages/admin/PaymentModes'
 import Orders from './pages/admin/Orders'
 import OrderForm from './pages/admin/OrderForm'
+import OrderView from './pages/admin/OrderView'
+import PurchaseOrders from './pages/admin/PurchaseOrders'
 import Reports from './pages/admin/Reports'
 import Accounts from './pages/admin/Accounts'
 import AccountForm from './pages/admin/AccountForm'
@@ -61,8 +63,12 @@ export default function App() {
             <Route path="payment-modes" element={<PaymentModes />} />
             <Route path="sales-setup" element={<SalesSetup />} />
             <Route path="orders" element={<Orders />} />
-            <Route path="orders/new" element={<OrderForm />} />
-            <Route path="orders/:id" element={<OrderForm />} />
+            <Route path="orders/quotations" element={<Orders kind="quotation" />} />
+            <Route path="orders/new" element={<OrderForm kind="order" />} />
+            <Route path="orders/quotations/new" element={<OrderForm kind="quotation" />} />
+            <Route path="orders/purchase" element={<PurchaseOrders />} />
+            <Route path="orders/:id" element={<OrderView />} />
+            <Route path="orders/:id/edit" element={<OrderForm />} />
             <Route path="reports" element={<Reports />} />
             <Route path="roles" element={<Roles />} />
           </Route>
