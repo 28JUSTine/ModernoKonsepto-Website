@@ -23,7 +23,50 @@ export default function AdminHome() {
   return (
     <div className="grid gap-6">
       <WelcomeBanner title={title} />
-      {isSuper(user) && <Overview />}
+      {isSuper(user) ? <Overview /> : <RoleOverview />}
+    </div>
+  )
+}
+
+function RoleOverview() {
+  const overview = useApi('/api/admin/overview')
+
+  if (overview.loading) return <Loading />
+  if (overview.error) return <ErrorMessage error={overview.error} />
+
+  const cards = overview.data?.cards ?? []
+  const charts = overview.data?.charts ?? []
+  if (cards.length === 0 && charts.length === 0) {
+    return <p className="text-neutral-600">Nothing is assigned to this role yet.</p>
+  }
+
+  return (
+    <div className="grid gap-6">
+      {cards.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {cards.map((card) => (
+            <Stat
+              key={card.label}
+              to={card.to}
+              label={card.label}
+              value={card.money ? formatPesos(card.value) : card.value}
+            />
+          ))}
+        </div>
+      )}
+      {charts.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {charts.map((chart) => (
+            <BarChart
+              key={chart.title}
+              title={chart.title}
+              rows={chart.rows}
+              valueKey={chart.value_key}
+              formatValue={chart.money ? formatPesos : undefined}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
