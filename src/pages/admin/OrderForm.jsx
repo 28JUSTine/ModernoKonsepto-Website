@@ -162,8 +162,9 @@ export default function OrderForm() {
 
     setSaving(true)
     try {
-      const saved = id ? await apiPut(`/api/admin/orders/${id}`, body) : await apiPost('/api/admin/orders', body)
-      navigate(`/admin/orders/${saved.id}`)
+      if (id) await apiPut(`/api/admin/orders/${id}`, body)
+      else await apiPost('/api/admin/orders', body)
+      navigate('/admin/orders')
     } catch (err) {
       setFormError(err.message || 'The order could not be saved.')
     } finally {

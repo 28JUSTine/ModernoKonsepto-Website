@@ -5,15 +5,32 @@ import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
+import { apiPatch } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
 import { can } from '../../lib/roles'
 
 export default function Orders() {
   const { user } = useAuth()
   const [page, setPage] = useState(1)
-  const orders = useApi(`/api/admin/orders?page=${page}`)
+  const [reload, setReload] = useState(0)
+  const [statusError, setStatusError] = useState('')
+  const [savingId, setSavingId] = useState(null)
+  const orders = useApi(`/api/admin/orders?page=${page}&reload=${reload}`)
   const canSell = can(user, 'orders.create') || can(user, 'orders.update')
   const canPurchase = can(user, 'orders.purchase')
+
+  async function changeStatus(order, paymentStatus) {
+    setStatusError('')
+    setSavingId(order.id)
+    try {
+      await apiPatch(`/api/admin/orders/${order.id}/payment-status`, { payment_status: paymentStatus })
+      setReload((current) => current + 1)
+    } catch (err) {
+      setStatusError(err.message || 'The payment status could not be changed.')
+    } finally {
+      setSavingId(null)
+    }
+  }
 
   if (orders.loading && !orders.data) return <Loading />
   if (orders.error) return <ErrorMessage error={orders.error} />
@@ -28,6 +45,7 @@ export default function Orders() {
         </div>
       )}
 
+      {statusError && <p className="mt-4 text-sm text-red-600">{statusError}</p>}
       {rows.length === 0 && <p className="mt-6 text-neutral-600">No sales orders yet.</p>}
 
       {rows.length > 0 && (
@@ -59,7 +77,22 @@ export default function Orders() {
                   <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
-                  <td className="py-3 pr-4">{order.payment_status === 'paid' ? 'Paid' : 'Not paid'}</td>
+                  <td className="py-3 pr-4">
+                    {canSell ? (
+                      <select
+                        className="input py-1"
+                        aria-label={`Payment status for ${order.order_number}`}
+                        value={order.payment_status === 'paid' ? 'paid' : 'unpaid'}
+                        disabled={savingId === order.id}
+                        onChange={(event) => changeStatus(order, event.target.value)}
+                      >
+                        <option value="paid">Paid</option>
+                        <option value="unpaid">Not paid</option>
+                      </select>
+                    ) : (
+                      order.payment_status === 'paid' ? 'Paid' : 'Not paid'
+                    )}
+                  </td>
                   <td className="py-3">
                     {canSell && (
                       <>
