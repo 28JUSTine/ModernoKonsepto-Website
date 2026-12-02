@@ -6,6 +6,7 @@ import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
 import { formatPesos, percentOf } from '../../lib/money'
+import { paymentLabel, statusFromBalance } from '../../lib/payment'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { can } from '../../lib/roles'
@@ -32,13 +33,16 @@ function wholeQuantity(value) {
   return quantity
 }
 
-export default function OrderForm() {
+export default function OrderForm({ kind = 'order' }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const canSell = can(user, 'orders.create') || can(user, 'orders.update')
-  const canPurchase = can(user, 'orders.purchase')
-  const readOnly = !canSell
+  const [documentKind, setDocumentKind] = useState(kind)
+  const quotation = documentKind === 'quotation'
+  const canChange = quotation
+    ? can(user, 'quotations.create') || can(user, 'quotations.update')
+    : can(user, 'orders.create') || can(user, 'orders.update')
+  const readOnly = !canChange
   const lookups = useApi('/api/admin/order-form')
 
   const [buyerAccount, setBuyerAccount] = useState('')
@@ -53,7 +57,9 @@ export default function OrderForm() {
   const [adminNotes, setAdminNotes] = useState('')
   const [assistanceId, setAssistanceId] = useState('')
   const [discountId, setDiscountId] = useState('')
-  const [paymentStatus, setPaymentStatus] = useState('')
+  const [discountScope, setDiscountScope] = useState('order')
+  const [manualDiscount, setManualDiscount] = useState('')
+  const [balance, setBalance] = useState('')
   const [lines, setLines] = useState([blankLine()])
   const [orderNumber, setOrderNumber] = useState('')
   const [formError, setFormError] = useState('')
@@ -77,8 +83,11 @@ export default function OrderForm() {
         setDeliveryId(order.delivery_mode ? String(order.delivery_mode.id) : '')
         setMunicipality(order.municipality || '')
         setAssistanceId(order.assistance_fee_id ? String(order.assistance_fee_id) : 'none')
+        setDocumentKind(order.kind === 'quotation' ? 'quotation' : 'order')
         setDiscountId(order.discount_type_id ? String(order.discount_type_id) : 'none')
-        setPaymentStatus(order.payment_status === 'paid' ? 'paid' : 'unpaid')
+        setDiscountScope(order.discount_scope || 'order')
+        setManualDiscount(order.manual_discount ? String(order.manual_discount) : '')
+        setBalance(order.balance == null ? '' : String(order.balance))
         setAdminNotes(order.admin_notes || '')
         setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
       })
@@ -116,8 +125,16 @@ export default function OrderForm() {
   const selectedAssistance = assistanceFees.find((row) => String(row.id) === assistanceId)
   const assistanceFee = selectedAssistance ? Number(selectedAssistance.fee) : 0
   const selectedDiscount = discounts.find((row) => String(row.id) === discountId)
-  const discountBase = goods + deliveryFee + assistanceFee
-  const discountAmount = discountOff(discountBase, selectedDiscount)
+  const discountBase = discountScope === 'materials'
+    ? goods
+    : discountScope === 'delivery'
+      ? deliveryFee
+      : goods + deliveryFee + assistanceFee
+  const typedDiscount = Math.max(Number(manualDiscount) || 0, 0)
+  const namedDiscount = discountOff(discountBase, selectedDiscount)
+  const discountAmount = Math.min(discountBase, namedDiscount + typedDiscount)
+  const netTotal = goods + deliveryFee + assistanceFee - discountAmount
+  const paymentStatus = statusFromBalance(balance, netTotal)
 
   function updateLine(index, field, value) {
     setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
@@ -138,7 +155,14 @@ export default function OrderForm() {
     if (!municipality) return setFormError('Choose a municipality.')
     if (!assistanceId) return setFormError('Choose an assistance fee.')
     if (!discountId) return setFormError('Choose a discount.')
-    if (paymentStatus !== 'paid' && paymentStatus !== 'unpaid') return setFormError('Choose paid or not paid.')
+    if (!discountScope) return setFormError('Choose where the discount applies.')
+    if (manualDiscount.trim() && (Number(manualDiscount) < 0 || Number.isNaN(Number(manualDiscount)))) {
+      return setFormError('Enter the discount amount as a number.')
+    }
+    if (balance.trim() && (Number(balance) < 0 || Number.isNaN(Number(balance)))) {
+      return setFormError('Enter the balance as a number, or leave it blank.')
+    }
+    if (!paymentStatus) return setFormError('Enter the balance as a number, or leave it blank.')
     if (lines.some((line) => !line.material_id || !wholeQuantity(line.quantity))) {
       return setFormError('Each line needs a material and a quantity of at least 1.')
     }
@@ -155,16 +179,19 @@ export default function OrderForm() {
       municipality,
       assistance_fee_id: assistanceId === 'none' ? null : Number(assistanceId),
       discount_type_id: discountId === 'none' ? null : Number(discountId),
-      payment_status: paymentStatus,
+      discount_scope: discountScope,
+      manual_discount: manualDiscount.trim() ? Number(manualDiscount) : 0,
+      balance: balance.trim() === '' ? null : Number(balance),
       admin_notes: adminNotes,
       items: lines.map((line) => ({ material_id: Number(line.material_id), quantity: wholeQuantity(line.quantity) })),
     }
 
     setSaving(true)
     try {
-      if (id) await apiPut(`/api/admin/orders/${id}`, body)
-      else await apiPost('/api/admin/orders', body)
-      navigate('/admin/orders')
+      const base = quotation ? '/api/admin/quotations' : '/api/admin/orders'
+      if (id) await apiPut(`${base}/${id}`, body)
+      else await apiPost(base, body)
+      navigate(quotation ? '/admin/orders/quotations' : '/admin/orders')
     } catch (err) {
       setFormError(err.message || 'The order could not be saved.')
     } finally {
@@ -175,8 +202,14 @@ export default function OrderForm() {
   return (
     <form onSubmit={save} className="grid max-w-3xl gap-5" noValidate>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-medium">{id ? (orderNumber ? `DR No. ${orderNumber}` : 'Edit order') : 'New sales order'}</h2>
-        <Link to="/admin/orders" className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">Back to orders</Link>
+        <h2 className="text-xl font-medium">
+          {id
+            ? (orderNumber ? `${quotation ? 'Quote No.' : 'DR No.'} ${orderNumber}` : (quotation ? 'Edit quotation' : 'Edit order'))
+            : (quotation ? 'Create quotation' : 'New order')}
+        </h2>
+        <Link to={quotation ? '/admin/orders/quotations' : '/admin/orders'} className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">
+          {quotation ? 'Back to quotations' : 'Back to orders'}
+        </Link>
       </div>
 
       <Field label="Customer name" name="customer-name" required>
@@ -264,13 +297,47 @@ export default function OrderForm() {
         </Field>
       </div>
 
-      <Field label="Payment status" name="payment-status" required>
-        <select id="payment-status" className="input" value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} disabled={readOnly} required>
-          <option value="">Select payment status</option>
-          <option value="paid">Paid</option>
-          <option value="unpaid">Not paid</option>
-        </select>
-      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Discount amount" name="manual-discount">
+          <input
+            id="manual-discount"
+            className="input"
+            type="number"
+            min="0"
+            step="0.01"
+            value={manualDiscount}
+            onChange={(event) => setManualDiscount(event.target.value)}
+            disabled={readOnly}
+            placeholder="0.00"
+          />
+        </Field>
+        <Field label="Discount applies to" name="discount-scope" required>
+          <select id="discount-scope" className="input" value={discountScope} onChange={(event) => setDiscountScope(event.target.value)} disabled={readOnly} required>
+            <option value="materials">Materials</option>
+            <option value="delivery">Delivery</option>
+            <option value="order">Whole order</option>
+          </select>
+        </Field>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Balance" name="balance">
+          <input
+            id="balance"
+            className="input"
+            type="number"
+            min="0"
+            step="0.01"
+            value={balance}
+            onChange={(event) => setBalance(event.target.value)}
+            disabled={readOnly}
+            placeholder="Leave blank when nothing is owed"
+          />
+        </Field>
+        <Field label="Payment status" name="payment-status">
+          <input id="payment-status" className="input" value={paymentStatus ? paymentLabel(paymentStatus) : ''} readOnly />
+        </Field>
+      </div>
 
       <Field label="Add Notes" name="admin-notes">
         <textarea id="admin-notes" className="input min-h-24" maxLength={2000} value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} disabled={readOnly} />
@@ -317,25 +384,9 @@ export default function OrderForm() {
         <p className="mt-1">Delivery fee: {formatPesos(deliveryFee)}</p>
         <p className="mt-1">Assistance fee: {formatPesos(assistanceFee)}</p>
         <p className="mt-1">Discount: {formatPesos(discountAmount)}</p>
-        <p className="mt-2 text-base font-medium">Net total: {formatPesos(goods + deliveryFee + assistanceFee - discountAmount)}</p>
+        <p className="mt-2 text-base font-medium">Net total: {formatPesos(netTotal)}</p>
         <p className="mt-2 text-neutral-600">The fee and the selling prices are copied onto the order when you save.</p>
       </div>
-
-      {id && (
-        <p className="text-sm">
-          {canSell && (
-            <>
-              <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/sales-order.pdf`}>Sales order</a>
-              <span className="mx-2 text-neutral-300">/</span>
-              <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</a>
-            </>
-          )}
-          {canSell && canPurchase && <span className="mx-2 text-neutral-300">/</span>}
-          {canPurchase && (
-            <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${id}/purchase-order.pdf`}>Purchase order</a>
-          )}
-        </p>
-      )}
 
       {formError && <p className="text-sm text-red-600">{formError}</p>}
       {!readOnly && (

@@ -22,7 +22,9 @@ export default function AdminLayout() {
           {can(user, 'fees.view') && <NavLink to="/admin/delivery-fees" className={tab}>Fees</NavLink>}
           {can(user, 'payments.view') && <NavLink to="/admin/payment-modes" className={tab}>Payment modes</NavLink>}
           {can(user, 'pages.view') && <NavLink to="/admin/sales-setup" className={tab}>Pages and delivery</NavLink>}
-          {can(user, 'orders.view') && <NavLink to="/admin/orders" className={tab}>Sales orders</NavLink>}
+          {(can(user, 'orders.view') || can(user, 'quotations.view') || can(user, 'orders.purchase')) && (
+            <NavLink to="/admin/orders" className={tab}>Orders</NavLink>
+          )}
           {can(user, 'reports.view') && <NavLink to="/admin/reports" className={tab}>Reports</NavLink>}
           {superAdmin && <NavLink to="/admin/roles" className={tab}>Roles</NavLink>}
         </nav>
