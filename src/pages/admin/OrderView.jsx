@@ -82,16 +82,19 @@ export default function OrderView() {
         </div>
       </section>
 
-      <div className="grid gap-4 text-sm sm:grid-cols-2">
+      <div className="flex flex-wrap gap-x-12 gap-y-2 text-sm">
         <div className="grid gap-1">
           <p>Assistance fee: {formatPesos(data.assistance_fee)}</p>
           <p>Items: {formatPesos(data.goods_total)}</p>
           <p>Delivery fee: {formatPesos(data.delivery_fee)}</p>
         </div>
-        <div className="grid gap-1 sm:text-right">
+        <div className="grid gap-1">
           <p>Discount: {formatPesos(data.discount_amount)}</p>
-          <p className="text-base font-medium">Net total: {formatPesos(data.total)}</p>
-          <p>Balance: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}</p>
+          <p className="font-medium">Net total: {formatPesos(data.total)}</p>
+          <p>
+            {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
+          </p>
+          {Number(data.balance) > 0 && <p>Payment status: {paymentLabel(data.payment_status)}</p>}
         </div>
       </div>
 
