@@ -16,6 +16,12 @@ const EMPTY = {
   stock_quantity: '',
   featured: false,
   image: '',
+  application: 'indoor',
+  subcategory: '',
+  shade: '',
+  warehouse: '',
+  internal_code: '',
+  dimensions: '',
 }
 
 function numberOrNull(value) {
@@ -50,6 +56,12 @@ export default function MaterialForm() {
           stock_quantity: item.stock_quantity ?? '',
           featured: Boolean(item.featured),
           image: item.image || '',
+          application: item.application || 'indoor',
+          subcategory: item.subcategory || '',
+          shade: item.shade || '',
+          warehouse: item.warehouse || '',
+          internal_code: item.internal_code || '',
+          dimensions: item.dimensions || '',
         })
       })
       .catch(setLoadError)
@@ -93,6 +105,12 @@ export default function MaterialForm() {
       stock_quantity: numberOrNull(form.stock_quantity),
       featured: form.featured,
       image: form.image.trim() || null,
+      application: form.application,
+      subcategory: form.subcategory.trim(),
+      shade: form.shade.trim(),
+      warehouse: form.warehouse.trim(),
+      internal_code: form.internal_code.trim(),
+      dimensions: form.dimensions.trim(),
     }
     setSubmitting(true)
     try {
@@ -124,6 +142,30 @@ export default function MaterialForm() {
           ))}
         </select>
       </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Subcategory" name="subcategory">
+          <input id="subcategory" className="input" value={form.subcategory} onChange={(event) => update('subcategory', event.target.value)} />
+        </Field>
+        <Field label="Shade" name="shade">
+          <input id="shade" className="input" value={form.shade} onChange={(event) => update('shade', event.target.value)} />
+        </Field>
+        <Field label="Warehouse" name="warehouse">
+          <input id="warehouse" className="input" value={form.warehouse} onChange={(event) => update('warehouse', event.target.value)} />
+        </Field>
+        <Field label="Internal code" name="internal_code">
+          <input id="internal_code" className="input" value={form.internal_code} onChange={(event) => update('internal_code', event.target.value)} />
+        </Field>
+        <Field label="Dimensions" name="dimensions">
+          <input id="dimensions" className="input" value={form.dimensions} onChange={(event) => update('dimensions', event.target.value)} />
+        </Field>
+        <Field label="Use" name="application">
+          <select id="application" className="input" value={form.application} onChange={(event) => update('application', event.target.value)}>
+            <option value="indoor">Indoor</option>
+            <option value="outdoor">Outdoor</option>
+            <option value="both">Indoor and outdoor</option>
+          </select>
+        </Field>
+      </div>
       <Field label="Summary" name="summary" error={errors.summary}>
         <input id="summary" className="input" value={form.summary} onChange={(event) => update('summary', event.target.value)} />
       </Field>
@@ -144,7 +186,7 @@ export default function MaterialForm() {
           <input id="stock_quantity" type="number" min="0" step="1" className="input" value={form.stock_quantity} onChange={(event) => update('stock_quantity', event.target.value)} />
         </Field>
       </div>
-      <p className="text-sm text-neutral-500">Cost is saved for admins only. Quantity is how many are on hand. Buyers do not receive either value.</p>
+      <p className="text-sm text-neutral-500">Buyers do not see the warehouse, the internal code, or the cost. Quantity is how many are on hand.</p>
       <Field label="Image path" name="image" error={errors.image}>
         <input id="image" className="input" value={form.image} onChange={(event) => update('image', event.target.value)} placeholder="/media/products/example.jpg" />
       </Field>

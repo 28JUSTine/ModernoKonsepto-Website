@@ -85,9 +85,11 @@ export default function Materials() {
           <thead className="border-b border-neutral-200 text-xs tracking-wider text-neutral-500 uppercase">
             <tr>
               <th className="py-3 pr-4 font-medium">Material</th>
+              <th className="py-3 pr-4 font-medium">Shade</th>
+              <th className="py-3 pr-4 font-medium">Warehouse</th>
+              <th className="py-3 pr-4 font-medium">Internal code</th>
               <th className="py-3 pr-4 font-medium">Selling price</th>
               <th className="py-3 pr-4 font-medium">Cost</th>
-              <th className="py-3 pr-4 font-medium">Quantity</th>
               <th className="py-3 font-medium"> </th>
             </tr>
           </thead>
@@ -96,11 +98,13 @@ export default function Materials() {
               <tr key={item.id} className="border-b border-neutral-100">
                 <td className="py-3 pr-4">
                   <div className="font-medium">{item.name}</div>
-                  <div className="text-neutral-500">{item.price}</div>
+                  <div className="text-neutral-500">{item.subcategory}</div>
                 </td>
+                <td className="py-3 pr-4">{item.shade || '—'}</td>
+                <td className="py-3 pr-4">{item.warehouse || '—'}</td>
+                <td className="py-3 pr-4">{item.internal_code || '—'}</td>
                 <td className="py-3 pr-4">{item.selling_price?.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
                 <td className="py-3 pr-4">{item.cost == null ? '—' : item.cost.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
-                <td className="py-3 pr-4">{item.stock_quantity == null ? '—' : item.stock_quantity}</td>
                 <td className="py-3 text-right whitespace-nowrap">
                   <Link to={`/admin/materials/${item.id}`} className="underline decoration-brand-500 decoration-2 underline-offset-4">Edit</Link>
                   <button type="button" onClick={() => remove(item)} className="ml-4 text-red-600">Delete</button>

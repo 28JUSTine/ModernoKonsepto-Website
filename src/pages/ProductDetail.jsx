@@ -55,7 +55,6 @@ function ProductDetail({ slug }) {
           <div>
             {category && <p className="inline-block rounded-full bg-brand-500 px-3 py-1 text-xs font-semibold tracking-[0.25em] text-ink uppercase">{category.name}</p>}
             <h1 className="mt-3 text-3xl font-medium sm:text-4xl">{product.name}</h1>
-            {product.price && <p className="mt-3 text-xl font-medium">{product.price}</p>}
             <p className="mt-3 text-base text-neutral-600 sm:mt-4 sm:text-lg">{product.summary}</p>
 
             {colors.length > 0 && (
@@ -80,7 +79,7 @@ function ProductDetail({ slug }) {
               </div>
             )}
 
-            <ProductEstimate sellingPrice={product.selling_price} materialSlug={slug} materialName={product.name} />
+            <ProductEstimate sellingPrice={selected?.selling_price ?? product.selling_price} materialName={selected ? `${product.name} — ${selected.name}` : product.name} />
 
             <p className="mt-10 leading-relaxed text-neutral-700">{product.description}</p>
 
@@ -94,16 +93,24 @@ function ProductDetail({ slug }) {
               </ul>
             )}
 
-            {product.specs && (
+            {(selected?.dimensions || product.specs) && (
               <div className="mt-10">
                 <h2 className="text-sm font-semibold tracking-widest uppercase">Specifications</h2>
                 <dl className="mt-4 divide-y divide-neutral-200 border-y border-neutral-200 text-sm">
-                  {Object.entries(product.specs).map(([label, value]) => (
-                    <div key={label} className="grid grid-cols-[110px_1fr] gap-3 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
-                      <dt className="text-neutral-500">{label}</dt>
-                      <dd>{value}</dd>
+                  {selected?.dimensions && (
+                    <div className="grid grid-cols-[110px_1fr] gap-3 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
+                      <dt className="text-neutral-500">Dimensions</dt>
+                      <dd>{selected.dimensions}</dd>
                     </div>
-                  ))}
+                  )}
+                  {Object.entries(product.specs || {})
+                    .filter(([label]) => !(selected?.dimensions && label === 'Dimensions'))
+                    .map(([label, value]) => (
+                      <div key={label} className="grid grid-cols-[110px_1fr] gap-3 py-3 sm:grid-cols-[140px_1fr] sm:gap-4">
+                        <dt className="text-neutral-500">{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
                 </dl>
               </div>
             )}
