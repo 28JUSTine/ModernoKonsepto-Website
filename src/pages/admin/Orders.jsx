@@ -16,6 +16,7 @@ export default function Orders({ kind = 'order' }) {
   const base = kind === 'quotation' ? '/api/admin/quotations' : '/api/admin/orders'
   const orders = useApi(`${base}?page=${page}`)
   const canSell = can(user, 'orders.update')
+  const canPrintQuote = can(user, 'quotations.view')
   const quotation = kind === 'quotation'
 
   if (orders.loading && !orders.data) return <Loading />
@@ -40,8 +41,8 @@ export default function Orders({ kind = 'order' }) {
                 <th className="py-3 pr-4 font-medium">Total</th>
                 {!quotation && <th className="py-3 pr-4 font-medium">Paid amount</th>}
                 {!quotation && <th className="py-3 pr-4 font-medium">Balance</th>}
-                <th className="py-3 pr-4 font-medium">Payment status</th>
-                {!quotation && canSell && <th className="py-3 font-medium">Documents</th>}
+                {!quotation && <th className="py-3 pr-4 font-medium">Payment status</th>}
+                {((!quotation && canSell) || (quotation && canPrintQuote)) && <th className="py-3 font-medium">Documents</th>}
               </tr>
             </thead>
             <tbody>
@@ -61,12 +62,25 @@ export default function Orders({ kind = 'order' }) {
                   {!quotation && (
                     <td className="py-3 pr-4">{order.balance == null ? formatPesos(0) : formatPesos(order.balance)}</td>
                   )}
-                  <td className="py-3 pr-4">{paymentLabel(order.payment_status)}</td>
+                  {!quotation && <td className="py-3 pr-4">{paymentLabel(order.payment_status)}</td>}
                   {!quotation && canSell && (
                     <td className="py-3">
-                      <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
-                      <span className="mx-2 text-neutral-300">/</span>
-                      <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
+                      <span className="flex flex-wrap gap-x-2 gap-y-1">
+                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
+                        <span className="text-neutral-300">/</span>
+                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
+                        {order.payment_updates?.length > 0 && (
+                          <>
+                            <span className="text-neutral-300">/</span>
+                            <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/updated-receipt.pdf`}>Updated receipt</a>
+                          </>
+                        )}
+                      </span>
+                    </td>
+                  )}
+                  {quotation && canPrintQuote && (
+                    <td className="py-3">
+                      <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/quotations/${order.id}/quotation.pdf`}>Quotation</a>
                     </td>
                   )}
                 </tr>

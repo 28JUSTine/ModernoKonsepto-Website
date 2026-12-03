@@ -192,13 +192,13 @@ export default function Reports() {
               <table className="w-full min-w-[880px] text-left text-sm">
                 <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
                   <tr>
-                    {columns.map(([key, label]) => <th key={key} className="py-3 pr-3 font-medium">{label}</th>)}
+                    {columns.map(([key, label]) => <th key={key} className="py-3 pr-3 align-bottom font-medium whitespace-normal">{label}</th>)}
                   </tr>
                 </thead>
                 <tbody>
                   {report.data.rows.map((row) => (
                     <tr key={row.order_number} className="border-b border-neutral-100">
-                      {columns.map(([key]) => <td key={key} className="py-3 pr-3">{showCell(row, key)}</td>)}
+                      {columns.map(([key]) => <td key={key} className="max-w-[14rem] py-3 pr-3 align-top break-words whitespace-normal">{showCell(row, key)}</td>)}
                     </tr>
                   ))}
                 </tbody>
