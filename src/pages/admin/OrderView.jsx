@@ -129,7 +129,7 @@ export default function OrderView() {
           <p>
             {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
           </p>
-          <p>Payment status: {paymentLabel(data.payment_status)}</p>
+          {!quotation && <p>Payment status: {paymentLabel(data.payment_status)}</p>}
           {updates.map((update) => (
             <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
           ))}
@@ -167,7 +167,7 @@ export default function OrderView() {
         <Row label="Delivery" value={data.delivery_mode?.name} />
         <Row label="Municipality" value={data.municipality} />
         <Row label="Discount applies to" value={SCOPE_LABELS[data.discount_scope] || 'Whole order'} />
-        <Row label="Payment status" value={paymentLabel(data.payment_status)} />
+        {!quotation && <Row label="Payment status" value={paymentLabel(data.payment_status)} />}
       </dl>
 
       {data.admin_notes && (
@@ -175,6 +175,12 @@ export default function OrderView() {
           <p className="text-neutral-600">Notes</p>
           <p className="mt-1 whitespace-pre-wrap">{data.admin_notes}</p>
         </div>
+      )}
+
+      {quotation && can(user, 'quotations.view') && (
+        <p className="text-sm">
+          <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/quotations/${id}/quotation.pdf`}>Print quotation</a>
+        </p>
       )}
 
       {!quotation && canEdit && (

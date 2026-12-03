@@ -312,9 +312,11 @@ export default function OrderForm({ kind = 'order' }) {
             readOnly
           />
         </Field>
-        <Field label="Payment status" name="payment-status">
-          <input id="payment-status" className="input" value={paymentStatus ? paymentLabel(paymentStatus) : ''} readOnly />
-        </Field>
+        {!quotation && (
+          <Field label="Payment status" name="payment-status">
+            <input id="payment-status" className="input" value={paymentStatus ? paymentLabel(paymentStatus) : ''} readOnly />
+          </Field>
+        )}
       </div>
 
       <Field label="Add Notes" name="admin-notes">
