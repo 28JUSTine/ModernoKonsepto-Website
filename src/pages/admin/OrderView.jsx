@@ -91,6 +91,7 @@ export default function OrderView() {
         <div className="grid gap-1">
           <p>Discount: {formatPesos(data.discount_amount)}</p>
           <p className="font-medium">Net total: {formatPesos(data.total)}</p>
+          <p>Paid amount: {data.paid_amount == null ? '—' : formatPesos(data.paid_amount)}</p>
           <p>
             {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
           </p>

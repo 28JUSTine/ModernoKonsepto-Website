@@ -6,7 +6,7 @@ import PagePicker from '../../components/PagePicker'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { apiGet, apiPost, apiPut } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
-import { paymentLabel, statusFromBalance } from '../../lib/payment'
+import { paymentLabel, figuresFromPaid } from '../../lib/payment'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { can } from '../../lib/roles'
@@ -46,7 +46,7 @@ export default function OrderForm({ kind = 'order' }) {
   const [assistanceId, setAssistanceId] = useState('')
   const [discountScope, setDiscountScope] = useState('order')
   const [manualDiscount, setManualDiscount] = useState('')
-  const [balance, setBalance] = useState('')
+  const [paidAmount, setPaidAmount] = useState('')
   const [lines, setLines] = useState([blankLine()])
   const [orderNumber, setOrderNumber] = useState('')
   const [formError, setFormError] = useState('')
@@ -73,9 +73,13 @@ export default function OrderForm({ kind = 'order' }) {
         setDocumentKind(order.kind === 'quotation' ? 'quotation' : 'order')
         setDiscountScope(order.discount_scope || 'order')
         setManualDiscount(Number(order.discount_amount) > 0 ? String(order.discount_amount) : '')
-        setBalance(order.balance == null ? '' : String(order.balance))
+        setPaidAmount(order.paid_amount == null ? '' : String(order.paid_amount))
         setAdminNotes(order.admin_notes || '')
-        setLines(order.items.map((item) => ({ material_id: String(item.material_id), quantity: String(item.quantity) })))
+        setLines(order.items.map((item) => ({
+          material_id: String(item.material_id),
+          quantity: String(item.quantity),
+          unit_price: item.unit_price,
+        })))
       })
       .catch((err) => {
         if (!ignore) setFormError(err.message)
@@ -103,8 +107,9 @@ export default function OrderForm({ kind = 'order' }) {
   const goods = lines.reduce((sum, line) => {
     const material = materials.find((row) => String(row.id) === line.material_id)
     const quantity = wholeQuantity(line.quantity)
-    if (!material || !quantity) return sum
-    return sum + Math.round(quantity * Number(material.selling_price) * 100) / 100
+    const price = material ? Number(material.selling_price) : Number(line.unit_price)
+    if (!quantity || !Number.isFinite(price)) return sum
+    return sum + Math.round(quantity * price * 100) / 100
   }, 0)
   const deliveryFee = selectedFee ? Number(selectedFee.fee) : 0
   const selectedAssistance = assistanceFees.find((row) => String(row.id) === assistanceId)
@@ -117,7 +122,9 @@ export default function OrderForm({ kind = 'order' }) {
   const typedDiscount = Math.max(Number(manualDiscount) || 0, 0)
   const discountAmount = Math.min(discountBase, typedDiscount)
   const netTotal = goods + deliveryFee + assistanceFee - discountAmount
-  const paymentStatus = statusFromBalance(balance, netTotal)
+  const paymentName = payments.find((row) => String(row.id) === paymentId)?.name || ''
+  const paymentFigures = figuresFromPaid(paidAmount, netTotal, paymentName)
+  const paymentStatus = paymentFigures.status || ''
 
   function updateLine(index, field, value) {
     setLines((current) => current.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
@@ -141,10 +148,7 @@ export default function OrderForm({ kind = 'order' }) {
     if (manualDiscount.trim() && (Number(manualDiscount) < 0 || Number.isNaN(Number(manualDiscount)))) {
       return setFormError('Enter the discount amount as a number.')
     }
-    if (balance.trim() && (Number(balance) < 0 || Number.isNaN(Number(balance)))) {
-      return setFormError('Enter the balance as a number, or leave it blank.')
-    }
-    if (!paymentStatus) return setFormError('Enter the balance as a number, or leave it blank.')
+    if (paymentFigures.error) return setFormError(paymentFigures.error)
     if (lines.some((line) => !line.material_id || !wholeQuantity(line.quantity))) {
       return setFormError('Each line needs a material and a quantity of at least 1.')
     }
@@ -163,7 +167,7 @@ export default function OrderForm({ kind = 'order' }) {
       discount_type_id: null,
       discount_scope: discountScope,
       manual_discount: manualDiscount.trim() ? Number(manualDiscount) : 0,
-      balance: balance.trim() === '' ? null : Number(balance),
+      paid_amount: paidAmount.trim() === '' ? null : Number(paidAmount),
       admin_notes: adminNotes,
       items: lines.map((line) => ({ material_id: Number(line.material_id), quantity: wholeQuantity(line.quantity) })),
     }
@@ -288,16 +292,24 @@ export default function OrderForm({ kind = 'order' }) {
             <option value="order">Whole order</option>
           </select>
         </Field>
-        <Field label="Balance" name="balance">
+        <Field label="Paid amount" name="paid-amount">
           <input
-            id="balance"
+            id="paid-amount"
             className="input"
             type="text"
             inputMode="decimal"
-            value={balance}
-            onChange={(event) => setBalance(event.target.value)}
+            value={paidAmount}
+            onChange={(event) => setPaidAmount(event.target.value)}
             disabled={readOnly}
-            placeholder="Leave blank when nothing is owed"
+            placeholder="Leave blank until an amount is received"
+          />
+        </Field>
+        <Field label={Number(paymentFigures.balance) > 0 ? 'Balance To Pay' : 'Balance'} name="balance">
+          <input
+            id="balance"
+            className="input"
+            value={paymentFigures.balance == null ? formatPesos(0) : formatPesos(paymentFigures.balance)}
+            readOnly
           />
         </Field>
         <Field label="Payment status" name="payment-status">
@@ -351,6 +363,10 @@ export default function OrderForm({ kind = 'order' }) {
         <p className="mt-1">Assistance fee: {formatPesos(assistanceFee)}</p>
         <p className="mt-1">Discount: {formatPesos(discountAmount)}</p>
         <p className="mt-2 text-base font-medium">Net total: {formatPesos(netTotal)}</p>
+        <p className="mt-1">Paid amount: {paymentFigures.paid == null ? '—' : formatPesos(paymentFigures.paid)}</p>
+        <p className="mt-1">
+          {Number(paymentFigures.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {paymentFigures.balance == null ? formatPesos(0) : formatPesos(paymentFigures.balance)}
+        </p>
         <p className="mt-2 text-neutral-600">The fee and the selling prices are copied onto the order when you save.</p>
       </div>
 

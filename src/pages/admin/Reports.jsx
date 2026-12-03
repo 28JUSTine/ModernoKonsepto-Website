@@ -43,6 +43,8 @@ const SALES_COLUMNS = [
   ['goods_total', 'Items'],
   ['delivery_fee', 'Delivery fee'],
   ['total', 'Total'],
+  ['paid_amount', 'Paid amount'],
+  ['balance', 'Balance'],
 ]
 
 const ACCOUNTING_COLUMNS = [
@@ -51,7 +53,7 @@ const ACCOUNTING_COLUMNS = [
   ['margin', 'Margin'],
 ]
 
-const MONEY_COLUMNS = new Set(['goods_total', 'delivery_fee', 'total', 'cost_total', 'margin'])
+const MONEY_COLUMNS = new Set(['goods_total', 'delivery_fee', 'total', 'paid_amount', 'balance', 'cost_total', 'margin'])
 
 function queryString(filters) {
   const params = new URLSearchParams()
@@ -204,7 +206,7 @@ export default function Reports() {
           )}
           <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
           <p className="mt-4 text-sm">
-            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}.
+            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Balance {formatPesos(report.data.totals.balance)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (
               <> Cost {formatPesos(report.data.totals.cost_total)}. Margin {formatPesos(report.data.totals.margin)}.</>
             )}
