@@ -2,57 +2,32 @@ const GROUP_ORDER = [
   'Wall',
   'Ceiling',
   'Flooring',
-  'Divider',
-  'MDF',
   'Decking',
-  'Fluted Panels',
-  'Bamboo',
+  'Divider',
+  'WPC Fluted Panels',
   'Boards',
   'Stone Finishes',
-  'PVC Panel',
-  'SPC',
+  'Bamboo Series',
+  'MDF',
+  'PVC Ceiling Panel',
+  'WPC Ceiling Baffle',
+  'SPC Flooring',
+  'Baseboard',
   'Bamboo Flooring',
-  'PU',
+  'Outdoor Decking',
+  'Outdoor Bamboo Decking',
   'Column Bar',
-  'UV Boards',
-  'Bamboo Fiber Boards',
-  'Flexistone',
-  'Seamless',
-  'V Groove',
-  '3 in 1',
+  'PU Divider',
+  'WPC Outdoor Cladding',
+  'Wood Panels',
+  'Gate & Fence',
 ]
 
 function groupsFor(product) {
-  const slug = product.slug
-  const name = product.name.toLowerCase()
-
-  if (slug.startsWith('uv-board')) return ['Wall', 'Boards', 'UV Boards']
-  if (slug.startsWith('bamboo-fiber')) return ['Wall', 'Boards', 'Bamboo Fiber Boards']
-  if (slug === 'bamboo-wall-cladding') return ['Wall', 'Bamboo']
-  if (slug.startsWith('flexistone')) return ['Wall', 'Stone Finishes', 'Flexistone']
-  if (slug.startsWith('pvc-ceiling')) return ['Ceiling', 'PVC Panel', ceilingType(name)].filter(Boolean)
-  if (slug.startsWith('spc-flooring')) return ['Flooring', 'SPC']
-  if (slug.startsWith('bamboo-flooring')) return ['Flooring', 'Bamboo Flooring']
-  if (slug === 'pu-divider') return ['Divider', 'PU']
-  if (slug.startsWith('mdf-')) return ['MDF']
-  if (slug === 'outdoor-column-bar') return ['Divider', 'Column Bar']
-  if (slug === 'outdoor-decking') return ['Decking']
-  if (slug.startsWith('outdoor-')) return ['Wall', 'Fluted Panels']
-  if (product.category === 'fluted-panel') return ['Wall', 'Fluted Panels']
-  return ['Other']
-}
-
-function ceilingType(name) {
-  if (name.includes('seamless')) return 'Seamless'
-  if (name.includes('v-groove') || name.includes('v groove')) return 'V Groove'
-  if (name.includes('3-in-1') || name.includes('3 in 1')) return '3 in 1'
-  return ''
-}
-
-function sectionFor(product) {
-  const slug = product.slug
-  if (slug.startsWith('outdoor-')) return 'Outdoor'
-  return 'Indoor'
+  const groups = []
+  if (product.category_name) groups.push(product.category_name)
+  if (product.subcategory) groups.push(product.subcategory)
+  return groups.length ? groups : ['Other']
 }
 
 function groupIndex(name) {
@@ -87,8 +62,9 @@ export function buildCatalog(products) {
   const outdoor = []
 
   for (const product of products) {
-    const destination = sectionFor(product) === 'Outdoor' ? outdoor : indoor
-    addProduct(destination, groupsFor(product), product)
+    const groups = groupsFor(product)
+    if (product.application !== 'outdoor') addProduct(indoor, groups, product)
+    if (product.application !== 'indoor') addProduct(outdoor, groups, product)
   }
 
   return {

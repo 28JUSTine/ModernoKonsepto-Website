@@ -59,6 +59,8 @@ export default function OrderView() {
             <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
               <tr>
                 <th className="px-4 py-3 font-medium">Material</th>
+                <th className="px-4 py-3 font-medium">Warehouse</th>
+                <th className="px-4 py-3 font-medium">Internal code</th>
                 <th className="px-4 py-3 font-medium">Qty</th>
                 <th className="px-4 py-3 text-right font-medium">Unit price</th>
                 <th className="px-4 py-3 text-right font-medium">Amount</th>
@@ -68,6 +70,8 @@ export default function OrderView() {
               {data.items.map((item) => (
                 <tr key={item.material_id} className="border-b border-neutral-100">
                   <td className="px-4 py-3 font-medium">{item.name}</td>
+                  <td className="px-4 py-3">{item.warehouse || '—'}</td>
+                  <td className="px-4 py-3">{item.internal_code || '—'}</td>
                   <td className="px-4 py-3">{item.quantity}</td>
                   <td className="px-4 py-3 text-right">{formatPesos(item.unit_price)}</td>
                   <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>

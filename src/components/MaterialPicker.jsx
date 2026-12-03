@@ -1,16 +1,27 @@
 import { useMemo, useState } from 'react'
 
+function materialLabel(item) {
+  const shade = item.shade ? ` — ${item.shade}` : ''
+  const warehouse = item.warehouse ? ` · ${item.warehouse}` : ''
+  const code = item.internal_code ? ` · ${item.internal_code}` : ''
+  return `${item.name}${shade}${warehouse}${code}`
+}
+
 function groupMaterials(materials) {
   const sorted = [...materials].sort((left, right) => {
     const byCategory = (left.category_name || '').localeCompare(right.category_name || '')
     if (byCategory !== 0) return byCategory
+    const byGroup = (left.subcategory || '').localeCompare(right.subcategory || '')
+    if (byGroup !== 0) return byGroup
     return left.name.localeCompare(right.name)
   })
 
   const names = []
   const byName = new Map()
   for (const item of sorted) {
-    const name = item.category_name || 'Other'
+    const name = item.subcategory
+      ? `${item.category_name || 'Other'} / ${item.subcategory}`
+      : (item.category_name || 'Other')
     if (!byName.has(name)) {
       names.push(name)
       byName.set(name, [])
@@ -29,7 +40,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
 
   const needle = query.trim().toLowerCase()
   const matches = needle
-    ? materials.filter((item) => `${item.name} ${item.category_name || ''}`.toLowerCase().includes(needle))
+    ? materials.filter((item) => `${item.name} ${item.shade || ''} ${item.warehouse || ''} ${item.internal_code || ''} ${item.category_name || ''} ${item.subcategory || ''}`.toLowerCase().includes(needle))
     : []
   const materialsInCategory = categoryName ? groups.byName.get(categoryName) || [] : []
 
@@ -47,7 +58,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
         aria-label={`Material ${lineNumber}`}
         placeholder="Search or choose a material"
         disabled={disabled}
-        value={open ? query : selected?.name || ''}
+        value={open ? query : (selected ? materialLabel(selected) : '')}
         onFocus={() => {
           setOpen(true)
           setQuery('')
@@ -73,7 +84,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => choose(item)}
             >
-              {item.category_name} / {item.name}
+              {materialLabel(item)}
             </button>
           ))}
           {!needle && !categoryName && groups.names.map((name) => (
@@ -105,7 +116,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => choose(item)}
                 >
-                  {item.name}
+                  {materialLabel(item)}
                 </button>
               ))}
             </>
