@@ -6,7 +6,6 @@ import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
-import { apiPatch } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
 import { paymentLabel } from '../../lib/payment'
 import { can } from '../../lib/roles'
@@ -14,38 +13,10 @@ import { can } from '../../lib/roles'
 export default function Orders({ kind = 'order' }) {
   const { user } = useAuth()
   const [page, setPage] = useState(1)
-  const [reload, setReload] = useState(0)
-  const [paidError, setPaidError] = useState('')
-  const [savingId, setSavingId] = useState(null)
   const base = kind === 'quotation' ? '/api/admin/quotations' : '/api/admin/orders'
-  const orders = useApi(`${base}?page=${page}&reload=${reload}`)
+  const orders = useApi(`${base}?page=${page}`)
   const canSell = can(user, 'orders.update')
-  const canBalance = can(user, 'orders.balance') || can(user, 'orders.update')
   const quotation = kind === 'quotation'
-
-  async function savePaidAmount(order, value) {
-    const typed = value.trim()
-    const current = order.paid_amount == null ? '' : String(order.paid_amount)
-    if (typed === current) return
-    if (typed && (Number(typed) < 0 || Number.isNaN(Number(typed)))) {
-      setPaidError('Enter the paid amount as a number, or leave it blank.')
-      return
-    }
-    if (typed && Number(typed) > Number(order.total)) {
-      setPaidError('The paid amount cannot be more than the net total.')
-      return
-    }
-    setPaidError('')
-    setSavingId(order.id)
-    try {
-      await apiPatch(`/api/admin/orders/${order.id}/balance`, { paid_amount: typed === '' ? null : Number(typed) })
-      setReload((currentReload) => currentReload + 1)
-    } catch (err) {
-      setPaidError(err.message || 'The paid amount could not be saved.')
-    } finally {
-      setSavingId(null)
-    }
-  }
 
   if (orders.loading && !orders.data) return <Loading />
   if (orders.error) return <ErrorMessage error={orders.error} />
@@ -55,7 +26,6 @@ export default function Orders({ kind = 'order' }) {
   return (
     <div>
       <OrderToolbar />
-      {paidError && <p className="mt-4 text-sm text-red-600">{paidError}</p>}
       {rows.length === 0 && (
         <p className="mt-6 text-neutral-600">{quotation ? 'No quotations yet.' : 'No orders yet.'}</p>
       )}
@@ -86,22 +56,7 @@ export default function Orders({ kind = 'order' }) {
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   {!quotation && (
-                    <td className="py-3 pr-4">
-                      {canBalance ? (
-                        <input
-                          className="input w-32 py-1"
-                          type="text"
-                          inputMode="decimal"
-                          aria-label={`Paid amount for ${order.order_number}`}
-                          defaultValue={order.paid_amount ?? ''}
-                          key={`${order.id}-${order.paid_amount ?? 'blank'}-${reload}`}
-                          disabled={savingId === order.id}
-                          onBlur={(event) => savePaidAmount(order, event.target.value)}
-                        />
-                      ) : (
-                        order.paid_amount == null ? '—' : formatPesos(order.paid_amount)
-                      )}
-                    </td>
+                    <td className="py-3 pr-4">{order.paid_amount == null ? '—' : formatPesos(order.paid_amount)}</td>
                   )}
                   {!quotation && (
                     <td className="py-3 pr-4">{order.balance == null ? formatPesos(0) : formatPesos(order.balance)}</td>

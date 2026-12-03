@@ -44,6 +44,7 @@ const SALES_COLUMNS = [
   ['delivery_fee', 'Delivery fee'],
   ['total', 'Total'],
   ['paid_amount', 'Paid amount'],
+  ['payment_updates', 'Payment updates'],
   ['balance', 'Balance'],
 ]
 
@@ -206,7 +207,7 @@ export default function Reports() {
           )}
           <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
           <p className="mt-4 text-sm">
-            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Balance {formatPesos(report.data.totals.balance)}.
+            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Updates {formatPesos(report.data.totals.payment_updates)}. Balance {formatPesos(report.data.totals.balance)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (
               <> Cost {formatPesos(report.data.totals.cost_total)}. Margin {formatPesos(report.data.totals.margin)}.</>
             )}
