@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Bug, Crown, Droplets, Flame, Hammer, Leaf, Minus, Plus, Shield, Sparkles, Wrench } from 'lucide-react'
+import { Minus, Plus } from 'lucide-react'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import ProductCard from '../components/ProductCard'
@@ -8,25 +8,12 @@ import ProductEstimate from '../components/ProductEstimate'
 import { ErrorMessage, Loading } from '../components/Status'
 import NotFound from './NotFound'
 
-const FEATURE_ICONS = [
-  ['craft', Crown],
-  ['water', Droplets],
-  ['moisture', Droplets],
-  ['termite', Bug],
-  ['pest', Bug],
-  ['fire', Flame],
-  ['install', Hammer],
-  ['maintenance', Sparkles],
-  ['durab', Shield],
-  ['last', Shield],
-  ['bamboo', Leaf],
-  ['wood', Leaf],
-]
+function featureName(feature) {
+  return typeof feature === 'string' ? feature : feature.name
+}
 
 function featureIcon(feature) {
-  const text = feature.toLowerCase()
-  const match = FEATURE_ICONS.find(([word]) => text.includes(word))
-  return match ? match[1] : Wrench
+  return typeof feature === 'string' ? '' : feature.icon || ''
 }
 
 export default function ProductDetailPage() {
@@ -149,11 +136,12 @@ function ProductDetail({ slug }) {
                 <h2 className="text-sm font-semibold">Product features</h2>
                 <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {product.features.map((feature) => {
-                    const Icon = featureIcon(feature)
+                    const icon = featureIcon(feature)
+                    const name = featureName(feature)
                     return (
-                      <li key={feature} className="flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-2 text-sm">
-                        <Icon className="size-4 shrink-0" />
-                        <span>{feature}</span>
+                      <li key={name} className="flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-2 text-sm">
+                        {icon && <img src={icon} alt="" className="size-6 shrink-0 object-contain" />}
+                        <span>{name}</span>
                       </li>
                     )
                   })}

@@ -165,7 +165,7 @@ export default function MaterialForm() {
       {details.features.length > 0 && (
         <div className="text-sm">
           <p className="font-medium">Product features</p>
-          <p className="mt-1 text-neutral-600">{details.features.join(', ')}</p>
+          <p className="mt-1 text-neutral-600">{details.features.map((feature) => (typeof feature === 'string' ? feature : feature.name)).join(', ')}</p>
         </div>
       )}
       {details.accessories.length > 0 && (
