@@ -20,7 +20,7 @@ export default function ProductCard({ product }) {
         {!loading && !user && !product.price && (
           <p className="mt-1 text-sm text-neutral-600">Log in to see the price</p>
         )}
-        <p className="mt-1 line-clamp-2 text-sm text-neutral-600 max-sm:hidden">{product.summary}</p>
+        {product.subcategory && <p className="mt-1 text-sm text-neutral-600">{product.subcategory}</p>}
       </div>
       {product.colors?.length > 0 && (
         <div className="mt-2 flex items-center gap-1 sm:mt-3 sm:gap-1.5">

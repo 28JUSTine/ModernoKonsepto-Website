@@ -8,8 +8,6 @@ import { apiGet, apiPost, apiPut } from '../../lib/api'
 const EMPTY = {
   name: '',
   category_slug: '',
-  summary: '',
-  description: '',
   price: '',
   selling_price: '',
   cost: '',
@@ -35,6 +33,7 @@ export default function MaterialForm() {
   const navigate = useNavigate()
   const categories = useApi('/api/categories')
   const [form, setForm] = useState(EMPTY)
+  const [details, setDetails] = useState({ features: [], accessories: [] })
   const [loading, setLoading] = useState(!isNew)
   const [loadError, setLoadError] = useState(null)
   const [errors, setErrors] = useState({})
@@ -48,8 +47,6 @@ export default function MaterialForm() {
         setForm({
           name: item.name,
           category_slug: item.category,
-          summary: item.summary || '',
-          description: item.description || '',
           price: item.price || '',
           selling_price: item.selling_price ?? '',
           cost: item.cost ?? '',
@@ -63,6 +60,7 @@ export default function MaterialForm() {
           internal_code: item.internal_code || '',
           dimensions: item.dimensions || '',
         })
+        setDetails({ features: item.features || [], accessories: item.accessories || [] })
       })
       .catch(setLoadError)
       .finally(() => setLoading(false))
@@ -97,8 +95,6 @@ export default function MaterialForm() {
     const body = {
       name: form.name.trim(),
       category_slug: form.category_slug,
-      summary: form.summary.trim(),
-      description: form.description.trim(),
       price: form.price.trim(),
       selling_price: Number(form.selling_price),
       cost: numberOrNull(form.cost),
@@ -166,12 +162,18 @@ export default function MaterialForm() {
           </select>
         </Field>
       </div>
-      <Field label="Summary" name="summary" error={errors.summary}>
-        <input id="summary" className="input" value={form.summary} onChange={(event) => update('summary', event.target.value)} />
-      </Field>
-      <Field label="Description" name="description" error={errors.description}>
-        <textarea id="description" className="input min-h-28" value={form.description} onChange={(event) => update('description', event.target.value)} />
-      </Field>
+      {details.features.length > 0 && (
+        <div className="text-sm">
+          <p className="font-medium">Product features</p>
+          <p className="mt-1 text-neutral-600">{details.features.join(', ')}</p>
+        </div>
+      )}
+      {details.accessories.length > 0 && (
+        <div className="text-sm">
+          <p className="font-medium">Accessories</p>
+          <p className="mt-1 text-neutral-600">{details.accessories.map((item) => item.name).join(', ')}</p>
+        </div>
+      )}
       <Field label="Price shown on the site" name="price" required error={errors.price}>
         <input id="price" className="input" value={form.price} onChange={(event) => update('price', event.target.value)} placeholder="₱631.35 / panel" required />
       </Field>
