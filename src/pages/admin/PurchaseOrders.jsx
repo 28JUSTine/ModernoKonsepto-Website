@@ -104,9 +104,6 @@ export default function PurchaseOrders() {
     <div>
       <OrderToolbar />
       <h2 className="mt-6 text-xl font-medium">Generate Purchase Order</h2>
-      <p className="mt-2 max-w-3xl text-sm text-neutral-600">
-        Quantities from every matching order are added together by warehouse and internal code.
-      </p>
 
       <form onSubmit={showList} className="mt-4 grid gap-4 rounded-2xl border border-neutral-200 p-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -176,7 +173,6 @@ export default function PurchaseOrders() {
 
         <div className="grid gap-3">
           <p className="text-sm font-medium">Additional items</p>
-          <p className="text-sm text-neutral-600">Use this for something that must be bought and is not on the material list.</p>
           {extras.map((extra, index) => (
             <div key={index} className="grid gap-3 sm:grid-cols-[1fr_8rem]">
               <input
