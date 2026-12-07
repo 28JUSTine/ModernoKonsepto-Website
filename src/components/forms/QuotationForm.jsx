@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { apiPost } from '../../lib/api'
 import Field from './Field'
 
+const FAR_KM = 80
+
 export default function QuotationForm({ defaultProducts = '' }) {
   const [location, setLocation] = useState('')
   const [error, setError] = useState('')
   const [pages, setPages] = useState([])
+  const [note, setNote] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   function openMessenger(page) {
@@ -21,21 +24,40 @@ export default function QuotationForm({ defaultProducts = '' }) {
     }
   }
 
+  function suggestionNote(place, recognized, matches) {
+    if (!recognized) {
+      return 'That place is not on the list yet. This is the nearest branch.'
+    }
+    if (matches.length === 1) return `Nearest branch to ${place}.`
+    return `These branches are nearest to ${place}.`
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setError('')
     setPages([])
-    if (location.trim().length < 2) {
+    setNote('')
+    const place = location.trim()
+    if (place.length < 2) {
       setError('Enter the city or municipality.')
       return
     }
     setSubmitting(true)
     try {
-      const matches = await apiPost('/api/quotation-pages', { location: location.trim() })
-      if (matches.length === 1 && matches[0].messenger_url) {
-        openMessenger(matches[0])
+      const result = await apiPost('/api/quotation-pages', { location: place })
+      const matches = result.pages ?? []
+      if (matches.length === 0) {
+        setError('No branch has been added yet.')
         return
       }
+      const nearest = matches[0]
+      const recognized = result.recognized !== false
+      const far = !recognized || (nearest.distance_km != null && nearest.distance_km > FAR_KM)
+      if (matches.length === 1 && nearest.messenger_url && !far) {
+        openMessenger(nearest)
+        return
+      }
+      setNote(suggestionNote(place, recognized, matches))
       setPages(matches)
     } catch (err) {
       setError(err.message || 'That location could not be matched.')
@@ -58,11 +80,11 @@ export default function QuotationForm({ defaultProducts = '' }) {
         />
       </Field>
       <button type="submit" className="btn btn-primary w-fit" disabled={submitting}>
-        {submitting ? 'Finding the page…' : 'Request Quotation'}
+        {submitting ? 'Finding the nearest branch…' : 'Request Quotation'}
       </button>
       {pages.length > 0 && (
         <div className="grid gap-3">
-          <p className="text-sm text-neutral-700">Choose the page nearest to {location.trim()}.</p>
+          <p className="text-sm text-neutral-700">{note}</p>
           {pages.map((page) => (
             <div key={page.id} className="rounded-xl border border-neutral-200 p-4">
               <p className="font-medium">{page.name}</p>

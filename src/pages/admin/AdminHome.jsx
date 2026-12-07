@@ -87,6 +87,7 @@ function Overview() {
         <Stat to="/admin/orders" label="Sales orders" value={data.order_count} />
         <Stat to="/admin/accounts" label="Accounts" value={data.accounts.admin + data.accounts.buyer} />
         <Stat to="/admin/materials" label="Materials" value={data.material_count} />
+        <Stat to="/admin/partnerships" label="Partnerships" value={data.partnership_count ?? 0} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
