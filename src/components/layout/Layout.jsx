@@ -6,6 +6,7 @@ import Footer from './Footer'
 
 export default function Layout() {
   const { pathname } = useLocation()
+  const staffPage = pathname === '/admin' || pathname.startsWith('/admin/')
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -18,7 +19,7 @@ export default function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <Footer />
+      {!staffPage && <Footer />}
     </div>
   )
 }
