@@ -14,7 +14,7 @@ export default function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <TopBar />
+      {!staffPage && <TopBar />}
       <Header />
       <main className="flex-1">
         <Outlet />
