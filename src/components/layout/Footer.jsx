@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Mail, Phone } from 'lucide-react'
+import { Mail, MessageCircle } from 'lucide-react'
 import { useSite } from '../../context/SiteContext'
 import { HOUSE_BRANDS } from '../../lib/brands'
 import SocialIcons from '../SocialIcons'
@@ -13,7 +13,7 @@ const COMPANY_LINKS = [
 ]
 
 export default function Footer() {
-  const { site, categories } = useSite()
+  const { site, categories, branches } = useSite()
 
   return (
     <footer className="bg-ink text-white/80">
@@ -55,13 +55,20 @@ export default function Footer() {
 
         <div className="col-span-2 lg:col-span-1">
           <h3 className="text-sm font-semibold tracking-widest text-white uppercase">Get in Touch</h3>
-          <ul className="mt-5 space-y-3 text-sm">
-            {site?.phones?.map((p) => (
-              <li key={p.number} className="flex gap-2">
-                <Phone className="mt-0.5 size-4 shrink-0 text-brand-400" />
+          <ul className="mt-5 space-y-4 text-sm">
+            {branches.map((branch) => (
+              <li key={branch.id} className="flex gap-2">
+                <MessageCircle className="mt-0.5 size-4 shrink-0 text-brand-400" />
                 <span>
-                  <a href={`tel:${p.number.replace(/\s/g, '')}`} className="text-white hover:underline">{p.number}</a>
-                  <span className="block text-xs text-white/60">{p.label}</span>
+                  <span className="block text-white">{branch.name}</span>
+                  <span className="block text-xs text-white/60">{branch.city || 'Location not set'}</span>
+                  {branch.messenger_url ? (
+                    <a href={branch.messenger_url} target="_blank" rel="noreferrer" className="text-white hover:underline">
+                      Messenger
+                    </a>
+                  ) : (
+                    <span className="block text-xs text-white/60">Messenger link is not set yet.</span>
+                  )}
                 </span>
               </li>
             ))}

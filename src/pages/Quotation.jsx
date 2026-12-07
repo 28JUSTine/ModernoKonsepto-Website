@@ -13,7 +13,6 @@ export default function Quotation() {
     <>
       <PageHeader
         title="Request a Quotation"
-        description="Enter your location. Request Quotation opens the Messenger of the nearest page."
         crumbs={[{ label: 'Request Quotation' }]}
       />
       <ContactSection site={site} defaultProducts={params.get('product') ?? ''} title="Get in touch" />
