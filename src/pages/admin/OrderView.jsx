@@ -40,7 +40,7 @@ function ReturnBill({ bill, updates }) {
       ))}
       {giveBack && <p>Balance left to return: {formatPesos(bill.return_balance)}</p>}
       {giveBack && <p className="font-medium">Total amount returned: {formatPesos(bill.amount_returned)}</p>}
-      {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
+      <p>Balance To Pay: {formatPesos(bill.balance_to_pay || 0)}</p>
       {giveBack && <p>Return status: {paymentLabel(bill.return_status)}</p>}
       {!giveBack && <p>Payment status: {paymentLabel(bill.payment_status)}</p>}
       {updates.map((update) => (
@@ -115,7 +115,7 @@ function changedLines(original, latest) {
   return rows
 }
 
-function MaterialSection({ title, original, latest, comparedWith }) {
+function MaterialSection({ title, original, latest, comparedWith, keepRemovedAmount = false }) {
   const source = comparedWith || latest
   return (
     <section className="overflow-hidden rounded-2xl border-2 border-ink">
@@ -138,7 +138,8 @@ function MaterialSection({ title, original, latest, comparedWith }) {
           <tbody>
             {latest.map((line) => {
               const earlier = original.find((item) => item.material_id === line.material_id)
-              const amount = cents(line.quantity) * cents(line.unit_price)
+              const pricedQty = keepRemovedAmount && Number(line.quantity) === 0 && earlier ? earlier.quantity : line.quantity
+              const amount = cents(pricedQty) * cents(line.unit_price)
               const quote = lineQuote(original, source, line)
               return (
                 <tr key={line.material_id} className="border-b border-neutral-100">
@@ -316,6 +317,7 @@ export default function OrderView() {
               original={returnBaseline}
               latest={returnItems}
               comparedWith={data.return_revision?.items || []}
+              keepRemovedAmount
             />
             {data.return_bill?.buyer_paid ? (
               <ReturnBill bill={data.return_bill} updates={returnUpdates} />
