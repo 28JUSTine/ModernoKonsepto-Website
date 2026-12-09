@@ -222,6 +222,26 @@ export default function OrderView() {
           </div>
         </section>
 
+        <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
+          <div className="grid gap-1">
+            <p>Assistance fee: {formatPesos(data.assistance_fee)}</p>
+            <p>Items: {formatPesos(data.goods_total)}</p>
+            <p>Delivery fee: {formatPesos(data.delivery_fee)}</p>
+          </div>
+          <div className="grid gap-1">
+            <p>Discount: {formatPesos(data.discount_amount)}</p>
+            <p className="font-medium">Net total: {formatPesos(data.total)}</p>
+            <p>Paid amount: {data.paid_amount == null ? '—' : formatPesos(data.paid_amount)}</p>
+            <p>
+              {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
+            </p>
+            {!quotation && <p>Payment status: {paymentLabel(data.payment_status)}</p>}
+            {updates.map((update) => (
+              <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
+            ))}
+          </div>
+        </div>
+
         {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
@@ -249,26 +269,6 @@ export default function OrderView() {
             )}
           </div>
         )}
-
-        <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
-          <div className="grid gap-1">
-            <p>Assistance fee: {formatPesos(data.assistance_fee)}</p>
-            <p>Items: {formatPesos(data.goods_total)}</p>
-            <p>Delivery fee: {formatPesos(data.delivery_fee)}</p>
-          </div>
-          <div className="grid gap-1">
-            <p>Discount: {formatPesos(data.discount_amount)}</p>
-            <p className="font-medium">Net total: {formatPesos(data.total)}</p>
-            <p>Paid amount: {data.paid_amount == null ? '—' : formatPesos(data.paid_amount)}</p>
-            <p>
-              {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
-            </p>
-            {!quotation && <p>Payment status: {paymentLabel(data.payment_status)}</p>}
-            {updates.map((update) => (
-              <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
-            ))}
-          </div>
-        </div>
 
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
           <Row label="Customer" value={data.customer_name} />
