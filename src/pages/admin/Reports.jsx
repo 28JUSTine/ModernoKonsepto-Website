@@ -113,6 +113,8 @@ export default function Reports() {
   const sellers = filters.data?.sellers ?? []
 
   const columns = kind === 'accounting' ? ACCOUNTING_COLUMNS : SALES_COLUMNS
+  const compact = kind === 'accounting'
+  const cell = compact ? 'py-1.5 pr-2' : 'py-3 pr-3'
   const downloadQuery = queryString(applied)
 
   return (
@@ -191,18 +193,18 @@ export default function Reports() {
           {report.data.rows.length === 0 && <p className="mt-4 text-neutral-600">No orders match these filters.</p>}
           {report.data.rows.length > 0 && (
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
+              <table className={`w-full min-w-[880px] text-left ${compact ? 'text-xs' : 'text-sm'}`}>
+                <thead className={`border-b border-neutral-200 uppercase ${compact ? 'text-[11px] tracking-wide' : 'text-xs tracking-wider'}`}>
                   <tr>
-                    {columns.map(([key, label]) => <th key={key} className="py-3 pr-3 align-bottom font-medium whitespace-normal">{label}</th>)}
-                    <th className="py-3 pr-3 align-bottom font-medium whitespace-normal">Download Report</th>
+                    {columns.map(([key, label]) => <th key={key} className={`${cell} align-bottom font-medium whitespace-normal`}>{label}</th>)}
+                    <th className={`${cell} align-bottom font-medium whitespace-normal`}>Download Report</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report.data.rows.map((row) => (
                     <tr key={row.order_number} className="border-b border-neutral-100">
-                      {columns.map(([key]) => <td key={key} className="max-w-[14rem] py-3 pr-3 align-top break-words whitespace-normal">{showCell(row, key)}</td>)}
-                      <td className="py-3 pr-3 align-top whitespace-nowrap">
+                      {columns.map(([key]) => <td key={key} className={`max-w-[14rem] ${cell} align-top break-words whitespace-normal`}>{showCell(row, key)}</td>)}
+                      <td className={`${cell} align-top whitespace-nowrap`}>
                         <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/reports/${kind}/orders/${row.id}/report.pdf`}>Download Report</a>
                       </td>
                     </tr>
@@ -212,7 +214,7 @@ export default function Reports() {
             </div>
           )}
           <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
-          <p className="mt-4 text-sm">
+          <p className={`mt-4 ${compact ? 'text-xs' : 'text-sm'}`}>
             {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Updates {formatPesos(report.data.totals.payment_updates)}. Returned {formatPesos(report.data.totals.amount_returned)}. Balance {formatPesos(report.data.totals.balance)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (
               <> Cost {formatPesos(report.data.totals.cost_total)}. Margin {formatPesos(report.data.totals.margin)}.</>

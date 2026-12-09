@@ -1,10 +1,16 @@
 import { useState } from 'react'
-import { apiPost } from '../../lib/api'
+import { apiPost, mediaUrl } from '../../lib/api'
+import { brandSrc } from '../../lib/brands'
+import { quotationMessage, useQuotation } from '../../context/QuotationContext'
 import Field from './Field'
 
-const FAR_KM = 80
+function pageLogo(page) {
+  if (page.logo_url) return mediaUrl(page.logo_url)
+  return brandSrc(page.name)
+}
 
-export default function QuotationForm({ defaultProducts = '' }) {
+export default function QuotationForm() {
+  const { items } = useQuotation()
   const [location, setLocation] = useState('')
   const [error, setError] = useState('')
   const [pages, setPages] = useState([])
@@ -15,8 +21,9 @@ export default function QuotationForm({ defaultProducts = '' }) {
     if (!page.messenger_url) return
     try {
       const url = new URL(page.messenger_url)
-      if (defaultProducts && !url.searchParams.has('text')) {
-        url.searchParams.set('text', `Quotation for ${defaultProducts}`)
+      const message = quotationMessage(items)
+      if (message && !url.searchParams.has('text')) {
+        url.searchParams.set('text', message)
       }
       window.location.assign(url.toString())
     } catch {
@@ -50,13 +57,7 @@ export default function QuotationForm({ defaultProducts = '' }) {
         setError('No branch has been added yet.')
         return
       }
-      const nearest = matches[0]
       const recognized = result.recognized !== false
-      const far = !recognized || (nearest.distance_km != null && nearest.distance_km > FAR_KM)
-      if (matches.length === 1 && nearest.messenger_url && !far) {
-        openMessenger(nearest)
-        return
-      }
       setNote(suggestionNote(place, recognized, matches))
       setPages(matches)
     } catch (err) {
@@ -68,7 +69,6 @@ export default function QuotationForm({ defaultProducts = '' }) {
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5" noValidate>
-      {defaultProducts && <p className="text-sm text-neutral-600">Quotation for {defaultProducts}.</p>}
       <Field label="Location" name="location" required error={error}>
         <input
           id="location"
@@ -87,8 +87,13 @@ export default function QuotationForm({ defaultProducts = '' }) {
           <p className="text-sm text-neutral-700">{note}</p>
           {pages.map((page) => (
             <div key={page.id} className="rounded-xl border border-neutral-200 p-4">
-              <p className="font-medium">{page.name}</p>
-              <p className="mt-1 text-sm text-neutral-600">{page.city || 'Location not set'}</p>
+              <div className="flex items-center gap-3">
+                {pageLogo(page) && <img src={pageLogo(page)} alt="" className="h-12 w-12 object-contain" />}
+                <div>
+                  <p className="font-medium">{page.name}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{page.city || 'Location not set'}</p>
+                </div>
+              </div>
               {page.messenger_url ? (
                 <button type="button" className="btn btn-primary mt-3" onClick={() => openMessenger(page)}>
                   Open Messenger

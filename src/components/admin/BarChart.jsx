@@ -1,3 +1,4 @@
+import { mediaUrl } from '../../lib/api'
 import { brandSrc } from '../../lib/brands'
 
 export default function BarChart({ title, rows, valueKey, formatValue }) {
@@ -17,7 +18,7 @@ export default function BarChart({ title, rows, valueKey, formatValue }) {
               <li key={row.label}>
                 <div className="flex justify-between gap-3 text-sm">
                   <span className="flex items-center gap-2">
-                    {brandSrc(row.label) && <img src={brandSrc(row.label)} alt="" className="h-6 w-6 object-contain" />}
+                    {(row.logo || brandSrc(row.label)) && <img src={row.logo ? mediaUrl(row.logo) : brandSrc(row.label)} alt="" className="h-6 w-6 object-contain" />}
                     <span>{row.label}</span>
                   </span>
                   <span>{formatValue ? formatValue(value) : value}</span>

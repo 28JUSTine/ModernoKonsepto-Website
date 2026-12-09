@@ -36,7 +36,6 @@ function ProductDetail({ slug }) {
   const selected = colors[colorIndex] ?? colors[0]
   const category = product.category_info
   const shadeName = selected?.name || ''
-  const quoteName = `${product.name}${shadeName ? ` — ${shadeName}` : ''} x ${quantity}`
   const measurements = [
     ['Height', selected?.height],
     ['Width', selected?.width],
@@ -106,7 +105,13 @@ function ProductDetail({ slug }) {
               </div>
             </div>
 
-            <ProductEstimate sellingPrice={selected?.selling_price ?? product.selling_price} materialName={quoteName} />
+            <ProductEstimate
+              sellingPrice={selected?.selling_price ?? product.selling_price}
+              slug={product.slug}
+              name={product.name}
+              shade={shadeName}
+              quantity={quantity}
+            />
 
             {measurements.length > 0 && (
               <div className="mt-8 max-w-md">

@@ -1,13 +1,19 @@
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import { rememberQuotation, useQuotation } from '../context/QuotationContext'
 import Swatch from './Swatch'
 
 export default function ProductCard({ product }) {
   const { user, loading } = useAuth()
+  const { addItem, hasItem } = useQuotation()
+  const navigate = useNavigate()
+  const location = useLocation()
   const colors = product.colors?.map((c) => c.hex) ?? []
+  const added = hasItem(product.slug)
 
   return (
-    <Link to={`/products/${product.slug}`} className="group flex flex-col">
+    <article className="flex flex-col">
+      <Link to={`/products/${product.slug}`} className="group flex flex-1 flex-col">
       <Swatch
         image={product.image}
         colors={colors}
@@ -33,5 +39,22 @@ export default function ProductCard({ product }) {
         </div>
       )}
     </Link>
+      <button
+        type="button"
+        className="btn btn-outline mt-3 w-full"
+        onClick={() => {
+          const item = { slug: product.slug, name: product.name, quantity: 1 }
+          if (loading) return
+          if (!user) {
+            rememberQuotation(item, false)
+            navigate('/login', { state: { from: `${location.pathname}${location.search}` } })
+            return
+          }
+          addItem(item)
+        }}
+      >
+        {added ? 'Added' : 'Add to quotation'}
+      </button>
+    </article>
   )
 }

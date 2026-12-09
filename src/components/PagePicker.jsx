@@ -1,3 +1,4 @@
+import { mediaUrl } from '../lib/api'
 import { brandSrc } from '../lib/brands'
 
 export default function PagePicker({ id, pages, value, onChange, disabled = false }) {
@@ -9,7 +10,7 @@ export default function PagePicker({ id, pages, value, onChange, disabled = fals
     <div id={id} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {pages.map((page) => {
         const selected = String(page.id) === String(value)
-        const src = brandSrc(page.name)
+        const src = page.logo_url ? mediaUrl(page.logo_url) : brandSrc(page.name)
         return (
           <button
             key={page.id}

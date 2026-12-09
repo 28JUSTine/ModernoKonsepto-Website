@@ -134,16 +134,16 @@ export default function PortfolioAdmin() {
             }}
           />
         ))}
-        <button type="button" className="btn btn-outline w-fit" onClick={() => setForm({ ...form, material_ids: [...form.material_ids, ''] })}>
-          Add material
-        </button>
-        <label className="btn btn-outline w-fit">
-          {busy ? 'Uploading…' : 'Upload image'}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} />
-        </label>
         {form.image_url && <img src={mediaUrl(form.image_url)} alt="" className="max-h-40 rounded-md border border-neutral-200" />}
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className="btn btn-outline w-fit" onClick={() => setForm({ ...form, material_ids: [...form.material_ids, ''] })}>
+            Add material
+          </button>
+          <label className="btn btn-outline w-fit">
+            {busy ? 'Uploading…' : 'Upload image'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} />
+          </label>
           <button type="submit" className="btn btn-primary w-fit" disabled={busy}>{editingId ? 'Save project' : 'Add project'}</button>
           {editingId && (
             <button type="button" className="btn btn-outline" onClick={() => { setEditingId(null); setForm(EMPTY) }}>Cancel</button>
