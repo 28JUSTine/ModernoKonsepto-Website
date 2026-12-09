@@ -1,6 +1,12 @@
 import { useState } from 'react'
-import { apiPost } from '../../lib/api'
+import { apiPost, mediaUrl } from '../../lib/api'
+import { brandSrc } from '../../lib/brands'
 import Field from './Field'
+
+function pageLogo(page) {
+  if (page.logo_url) return mediaUrl(page.logo_url)
+  return brandSrc(page.name)
+}
 
 const FAR_KM = 80
 
@@ -87,8 +93,13 @@ export default function QuotationForm({ defaultProducts = '' }) {
           <p className="text-sm text-neutral-700">{note}</p>
           {pages.map((page) => (
             <div key={page.id} className="rounded-xl border border-neutral-200 p-4">
-              <p className="font-medium">{page.name}</p>
-              <p className="mt-1 text-sm text-neutral-600">{page.city || 'Location not set'}</p>
+              <div className="flex items-center gap-3">
+                {pageLogo(page) && <img src={pageLogo(page)} alt="" className="h-12 w-12 object-contain" />}
+                <div>
+                  <p className="font-medium">{page.name}</p>
+                  <p className="mt-1 text-sm text-neutral-600">{page.city || 'Location not set'}</p>
+                </div>
+              </div>
               {page.messenger_url ? (
                 <button type="button" className="btn btn-primary mt-3" onClick={() => openMessenger(page)}>
                   Open Messenger

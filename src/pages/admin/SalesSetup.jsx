@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
-import { apiDelete, apiPost, apiPut } from '../../lib/api'
+import { apiDelete, apiPost, apiPut, mediaUrl } from '../../lib/api'
 import { brandSrc } from '../../lib/brands'
 
 function NameList({ title, help, path, rows, onChange, showBrand = false }) {
@@ -90,7 +90,46 @@ function NameList({ title, help, path, rows, onChange, showBrand = false }) {
 }
 
 function blankPage() {
-  return { name: '', city: '', latitude: '', longitude: '', messenger_url: '' }
+  return { name: '', city: '', latitude: '', longitude: '', messenger_url: '', logo_url: '' }
+}
+
+function pageLogo(row) {
+  if (row.logo_url) return mediaUrl(row.logo_url)
+  return brandSrc(row.name)
+}
+
+function LogoField({ preview, label, onChange }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function upload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setBusy(true)
+    setError('')
+    try {
+      const body = new FormData()
+      body.append('file', file)
+      const result = await apiPost('/api/admin/page-names/logos', body)
+      onChange(result.url)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {preview && <img src={preview} alt="" className="h-12 w-12 object-contain" />}
+      <label className={`btn btn-outline w-fit ${busy ? 'pointer-events-none opacity-60' : ''}`}>
+        {busy ? 'Uploading…' : label}
+        <input type="file" accept="image/jpeg,image/png" className="sr-only" onChange={upload} disabled={busy} />
+      </label>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  )
 }
 
 function PageList({ rows, onChange }) {
@@ -106,6 +145,7 @@ function PageList({ rows, onChange }) {
       latitude: values.latitude === '' ? null : Number(values.latitude),
       longitude: values.longitude === '' ? null : Number(values.longitude),
       messenger_url: values.messenger_url.trim(),
+      logo_url: values.logo_url || '',
     }
   }
 
@@ -159,13 +199,14 @@ function PageList({ rows, onChange }) {
       latitude: row.latitude ?? '',
       longitude: row.longitude ?? '',
       messenger_url: row.messenger_url || '',
+      logo_url: row.logo_url || '',
     })
   }
 
   return (
     <section className="rounded-2xl border border-neutral-200 p-5">
       <h2 className="text-lg font-medium">Pages</h2>
-      <p className="mt-2 text-sm text-neutral-600">Each page has a city, a map point, and a Messenger link. A quotation opens the page nearest to the city the visitor typed.</p>
+      <p className="mt-2 text-sm text-neutral-600">Each page has a city, a map point, a Messenger link, and a logo. A quotation opens the page nearest to the city the visitor typed.</p>
       <form onSubmit={add} className="mt-4 grid gap-3">
         <input className="input" aria-label="Page name" placeholder="Page name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
         <input className="input" aria-label="Page city" placeholder="City" value={draft.city} onChange={(event) => setDraft({ ...draft, city: event.target.value })} />
@@ -174,6 +215,7 @@ function PageList({ rows, onChange }) {
           <input className="input" aria-label="Latitude" placeholder="Latitude" value={draft.latitude} onChange={(event) => setDraft({ ...draft, latitude: event.target.value })} />
           <input className="input" aria-label="Longitude" placeholder="Longitude" value={draft.longitude} onChange={(event) => setDraft({ ...draft, longitude: event.target.value })} />
         </div>
+        <LogoField preview={draft.logo_url ? mediaUrl(draft.logo_url) : null} label={draft.logo_url ? 'Change logo' : 'Add logo'} onChange={(url) => setDraft({ ...draft, logo_url: url })} />
         <button type="submit" className="btn btn-primary w-fit">Add</button>
       </form>
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
@@ -189,10 +231,11 @@ function PageList({ rows, onChange }) {
                   <input className="input" value={editing.latitude} onChange={(event) => setEditing({ ...editing, latitude: event.target.value })} placeholder="Latitude" />
                   <input className="input" value={editing.longitude} onChange={(event) => setEditing({ ...editing, longitude: event.target.value })} placeholder="Longitude" />
                 </div>
+                <LogoField preview={pageLogo(editing)} label={pageLogo(editing) ? 'Change logo' : 'Upload logo'} onChange={(url) => setEditing({ ...editing, logo_url: url })} />
               </div>
             ) : (
               <span className="flex items-center gap-3">
-                {brandSrc(row.name) && <img src={brandSrc(row.name)} alt="" className="h-10 w-10 object-contain" />}
+                {pageLogo(row) && <img src={pageLogo(row)} alt="" className="h-10 w-10 object-contain" />}
                 <span>
                   <span className="block">{row.name}</span>
                   <span className="block text-sm text-neutral-600">{row.city || 'No city'} · {row.messenger_url ? 'Messenger set' : 'No Messenger link'}</span>

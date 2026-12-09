@@ -55,7 +55,7 @@ export default function Orders({ kind = 'order' }) {
                 >
                   <td className="py-3 pr-4 font-medium">{order.order_number}</td>
                   <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
-                  <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
+                  <td className="py-3 pr-4"><BrandName name={order.page_name} logo={order.page_logo} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
                   {!quotation && (
                     <td className="py-3 pr-4">{order.paid_amount == null ? '—' : formatPesos(order.paid_amount)}</td>

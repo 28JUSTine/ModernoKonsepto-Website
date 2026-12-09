@@ -341,7 +341,7 @@ export default function OrderView() {
           <Row label="Contact number" value={data.contact_number} />
           <Row label="City" value={data.city} />
           <Row label="Address" value={data.address} />
-          <Row label="Page" value={<BrandName name={data.page_name} empty="Not assigned" />} />
+          <Row label="Page" value={<BrandName name={data.page_name} logo={data.page_logo} empty="Not assigned" />} />
           <Row label="Payment method" value={data.payment_mode?.name} />
           <Row label="Delivery" value={data.delivery_mode?.name} />
           <Row label="Municipality" value={data.municipality} />

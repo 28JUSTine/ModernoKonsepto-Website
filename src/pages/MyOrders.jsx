@@ -37,7 +37,7 @@ export default function MyOrders() {
                   <p className="font-medium">{formatPesos(order.total)}</p>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-neutral-600">
-                  <BrandName name={order.page_name} empty="Page not assigned yet" />
+                  <BrandName name={order.page_name} logo={order.page_logo} empty="Page not assigned yet" />
                   <span>
                     · {order.payment_mode.name}
                     {order.delivery_mode ? ` · ${order.delivery_mode.name}` : ''}
