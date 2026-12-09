@@ -270,12 +270,17 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
         <button type="submit" className="btn btn-primary w-fit" disabled={saving}>Save update</button>
       </form>
 
-      {order.update_revision && Number(order.update_bill?.balance) > 0 && canPay && (
+      {order.return_revision && returnOwed(order) > 0 && canPay && (
+        <div className="border-t border-neutral-200 pt-4">
+          <UpdatedPaymentForm orderId={orderId} onSaved={onSaved} path="return-payment" />
+        </div>
+      )}
+      {!order.return_revision && order.update_revision && Number(order.update_bill?.balance) > 0 && canPay && (
         <div className="border-t border-neutral-200 pt-4">
           <UpdatedPaymentForm orderId={orderId} onSaved={onSaved} />
         </div>
       )}
-      {!order.update_revision && Number(order.balance) > 0 && canPay && (
+      {!order.return_revision && !order.update_revision && Number(order.balance) > 0 && canPay && (
         <form onSubmit={savePayment} className="grid max-w-sm gap-3 border-t border-neutral-200 pt-4 text-sm">
           <label htmlFor="payment-update" className="font-medium">Update paid amount</label>
           <input
@@ -298,7 +303,14 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
   )
 }
 
-export function UpdatedPaymentForm({ orderId, onSaved }) {
+function returnOwed(order) {
+  const bill = order.return_bill
+  if (!bill) return 0
+  if (bill.buyer_paid) return Number(bill.balance_to_pay)
+  return Number(bill.balance)
+}
+
+export function UpdatedPaymentForm({ orderId, onSaved, path = 'updated-payment' }) {
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -314,7 +326,7 @@ export function UpdatedPaymentForm({ orderId, onSaved }) {
     setError('')
     setSaving(true)
     try {
-      await apiPost(`/api/admin/orders/${orderId}/updated-payment`, { amount: value })
+      await apiPost(`/api/admin/orders/${orderId}/${path}`, { amount: value })
       onSaved()
     } catch (err) {
       setError(err.message || 'The payment could not be saved.')
@@ -388,10 +400,13 @@ export function ReturnRefundForm({ orderId, balanceLeft, onSaved }) {
   )
 }
 
-export function OrderHistory({ order }) {
+export function OrderHistory({ order, canDownload }) {
   const history = order.history || []
   return (
     <section className="rounded-2xl border border-neutral-200 p-5">
+      {canDownload && (
+        <a className="btn btn-outline mb-3" href={`/api/admin/orders/${order.id}/history-order.pdf`}>Download history</a>
+      )}
       <h3 className="text-lg font-medium">History</h3>
       {history.length === 0 && <p className="mt-2 text-sm text-neutral-600">No changes have been saved yet.</p>}
       <ul className="mt-3 grid max-h-[70vh] gap-3 overflow-y-auto text-sm">

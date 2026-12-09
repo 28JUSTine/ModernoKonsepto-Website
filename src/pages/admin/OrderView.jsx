@@ -27,7 +27,8 @@ function Row({ label, value }) {
   )
 }
 
-function ReturnBill({ bill }) {
+function ReturnBill({ bill, updates }) {
+  const giveBack = Number(bill.amount_to_return) > 0
   return (
     <div className="ml-auto grid w-fit gap-1 text-right text-sm">
       <p className="font-medium">Net total: {formatPesos(bill.total)}</p>
@@ -37,10 +38,13 @@ function ReturnBill({ bill }) {
       {(bill.refunds || []).map((refund) => (
         <p key={refund.id}>Amount returned: {formatPesos(refund.amount)}</p>
       ))}
-      <p>Balance left to return: {formatPesos(bill.return_balance)}</p>
-      <p className="font-medium">Total amount returned: {formatPesos(bill.amount_returned)}</p>
+      {giveBack && <p>Balance left to return: {formatPesos(bill.return_balance)}</p>}
+      {giveBack && <p className="font-medium">Total amount returned: {formatPesos(bill.amount_returned)}</p>}
       {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
-      <p>Return status: {paymentLabel(bill.return_status)}</p>
+      {giveBack && <p>Return status: {paymentLabel(bill.return_status)}</p>}
+      {updates.map((update) => (
+        <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
+      ))}
     </div>
   )
 }
@@ -176,7 +180,9 @@ export default function OrderView() {
   const updates = data.payment_updates || []
   const updateItems = data.update_revision?.items || []
   const updatedSection = !quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0
-  const originalUpdates = updatedSection ? [] : updates
+  const returnSection = !quotation && Boolean(data.return_revision)
+  const originalUpdates = updatedSection || returnSection ? [] : updates
+  const updatedUpdates = returnSection ? [] : updates
   const returnBaseline = updateItems.length ? updateItems : data.items
   const returnItems = changedLines(returnBaseline, data.return_revision?.items || [])
   const back = quotation ? '/admin/orders/quotations' : '/admin/orders'
@@ -230,7 +236,7 @@ export default function OrderView() {
 
       {!quotation && (
         <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-2">
-          <OrderHistory order={data} />
+          <OrderHistory order={data} canDownload={canPrint} />
         </aside>
       )}
 
@@ -285,7 +291,7 @@ export default function OrderView() {
         {updatedSection && (
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
-            {data.update_bill && <OrderBill bill={data.update_bill} updates={updates} quotation={quotation} />}
+            {data.update_bill && <OrderBill bill={data.update_bill} updates={updatedUpdates} quotation={quotation} />}
             {canPrint && (
               <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/updated-sales-order.pdf`}>Updated sales order</PrintLink>
@@ -304,9 +310,9 @@ export default function OrderView() {
               comparedWith={data.return_revision?.items || []}
             />
             {data.return_bill?.buyer_paid ? (
-              <ReturnBill bill={data.return_bill} />
+              <ReturnBill bill={data.return_bill} updates={updates} />
             ) : (
-              data.return_bill && <OrderBill bill={data.return_bill} updates={originalUpdates} quotation={quotation} />
+              data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />
             )}
             {data.return_bill?.buyer_paid && data.return_bill.return_status !== 'paid' && can(user, 'orders.balance') && (
               <button type="button" className="btn btn-outline w-fit" onClick={() => setDialog('refund')}>Amount returned</button>
