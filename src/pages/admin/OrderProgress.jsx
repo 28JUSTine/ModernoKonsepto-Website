@@ -115,11 +115,14 @@ export function OrderStatus({ order, orderId, onSaved, canEdit }) {
   return (
     <label className="grid w-40 gap-1 text-sm">
       <span className="sr-only">Status</span>
-      <select className="input" value={status} disabled={closed || !canEdit} onChange={(event) => save(event.target.value)}>
-        <option value="ongoing">Ongoing</option>
-        <option value="complete">Complete</option>
-        <option value="cancelled">Cancelled</option>
-      </select>
+      {status === 'cancelled' ? (
+        <p className="input">Cancelled</p>
+      ) : (
+        <select className="input" value={status} disabled={!canEdit} onChange={(event) => save(event.target.value)}>
+          <option value="ongoing">Ongoing</option>
+          <option value="complete">Complete</option>
+        </select>
+      )}
       {closed && <span className="text-neutral-600">This DR is closed.</span>}
       {error && <span className="text-red-600">{error}</span>}
     </label>
