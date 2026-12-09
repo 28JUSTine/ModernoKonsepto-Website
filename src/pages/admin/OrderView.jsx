@@ -175,6 +175,8 @@ export default function OrderView() {
   const canUpdatePayment = can(user, 'orders.balance') || can(user, 'orders.update')
   const updates = data.payment_updates || []
   const updateItems = data.update_revision?.items || []
+  const updatedSection = !quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0
+  const originalUpdates = updatedSection ? [] : updates
   const returnBaseline = updateItems.length ? updateItems : data.items
   const returnItems = changedLines(returnBaseline, data.return_revision?.items || [])
   const back = quotation ? '/admin/orders/quotations' : '/admin/orders'
@@ -267,7 +269,7 @@ export default function OrderView() {
 
         <OrderBill
           quotation={quotation}
-          updates={updates}
+          updates={originalUpdates}
           bill={{
             assistance_fee: data.assistance_fee,
             goods_total: data.goods_total,
@@ -280,7 +282,7 @@ export default function OrderView() {
           }}
         />
 
-        {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
+        {updatedSection && (
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
             {data.update_bill && <OrderBill bill={data.update_bill} updates={updates} quotation={quotation} />}
@@ -304,7 +306,7 @@ export default function OrderView() {
             {data.return_bill?.buyer_paid ? (
               <ReturnBill bill={data.return_bill} />
             ) : (
-              data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />
+              data.return_bill && <OrderBill bill={data.return_bill} updates={originalUpdates} quotation={quotation} />
             )}
             {data.return_bill?.buyer_paid && data.return_bill.return_status !== 'paid' && can(user, 'orders.balance') && (
               <button type="button" className="btn btn-outline w-fit" onClick={() => setDialog('refund')}>Amount returned</button>
