@@ -27,6 +27,7 @@ export default function AdminLayout() {
           )}
           {can(user, 'reports.view') && <NavLink to="/admin/reports" className={tab}>Reports</NavLink>}
           {can(user, 'partnerships.view') && <NavLink to="/admin/partnerships" className={tab}>Partnerships</NavLink>}
+          {can(user, 'portfolio.update') && <NavLink to="/admin/portfolio" className={tab}>Portfolio</NavLink>}
           {superAdmin && <NavLink to="/admin/roles" className={tab}>Roles</NavLink>}
         </nav>
         <div className="mt-8">

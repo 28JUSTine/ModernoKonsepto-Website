@@ -5,6 +5,7 @@ import { PRINT_NOTE_LIMIT, withNotes } from '../../components/PrintNotes'
 import Field from '../../components/forms/Field'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
+import { formatPesos } from '../../lib/money'
 
 const EMPTY_FILTERS = {
   date_from: '',
@@ -242,7 +243,9 @@ export default function PurchaseOrders() {
                       <th className="py-3 pr-4 font-medium">Material</th>
                       <th className="py-3 pr-4 font-medium">Internal code</th>
                       <th className="py-3 pr-4 font-medium">Qty</th>
-                      <th className="py-3 font-medium">DR No.</th>
+                      <th className="py-3 pr-4 font-medium">DR No.</th>
+                      <th className="py-3 pr-4 font-medium">Cost</th>
+                      <th className="py-3 font-medium">Total</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -251,7 +254,9 @@ export default function PurchaseOrders() {
                         <td className="py-3 pr-4">{line.material}</td>
                         <td className="py-3 pr-4">{line.internal_code}</td>
                         <td className="py-3 pr-4">{line.quantity}</td>
-                        <td className="py-3">{line.orders.join(', ')}</td>
+                        <td className="py-3 pr-4">{line.orders.join(', ')}</td>
+                        <td className="py-3 pr-4">{line.cost == null ? '—' : formatPesos(line.cost)}</td>
+                        <td className="py-3">{line.line_total == null ? '—' : formatPesos(line.line_total)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -269,6 +274,7 @@ export default function PurchaseOrders() {
               </ul>
             </div>
           )}
+          <p className="text-sm font-medium">Total: {formatPesos(list.data.grand_total || 0)}</p>
         </section>
       )}
     </div>

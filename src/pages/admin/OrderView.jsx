@@ -4,10 +4,10 @@ import { ErrorMessage, Loading } from '../../components/Status'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import BrandName from '../../components/BrandName'
-import { apiPost } from '../../lib/api'
 import { formatPesos } from '../../lib/money'
 import { paymentLabel } from '../../lib/payment'
 import { can } from '../../lib/roles'
+import OrderProgress from './OrderProgress'
 
 const SCOPE_LABELS = {
   materials: 'Materials',
@@ -28,9 +28,7 @@ export default function OrderView() {
   const { id } = useParams()
   const { user } = useAuth()
   const [reload, setReload] = useState(0)
-  const [updateAmount, setUpdateAmount] = useState('')
-  const [updateError, setUpdateError] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [returnFocus, setReturnFocus] = useState(0)
   const order = useApi(`/api/admin/orders/${id}?reload=${reload}`)
 
   if (order.loading) return <Loading />
@@ -38,35 +36,11 @@ export default function OrderView() {
 
   const data = order.data
   const quotation = data.kind === 'quotation'
-  const canEdit = quotation ? can(user, 'quotations.update') : can(user, 'orders.update')
+  const closed = Boolean(data.closed)
+  const canEdit = (quotation ? can(user, 'quotations.update') : can(user, 'orders.update')) && !closed
   const canUpdatePayment = can(user, 'orders.balance') || can(user, 'orders.update')
   const updates = data.payment_updates || []
-  const partial = data.payment_status === 'partial'
-
-  async function saveUpdate(event) {
-    event.preventDefault()
-    const typed = updateAmount.trim()
-    const amount = Number(typed)
-    if (!typed || Number.isNaN(amount) || amount <= 0) {
-      setUpdateError('Enter the amount received.')
-      return
-    }
-    if (amount > Number(data.balance)) {
-      setUpdateError('The update cannot be more than the balance left.')
-      return
-    }
-    setUpdateError('')
-    setSaving(true)
-    try {
-      await apiPost(`/api/admin/orders/${id}/payment-update`, { amount })
-      setUpdateAmount('')
-      setReload((current) => current + 1)
-    } catch (err) {
-      setUpdateError(err.message || 'The payment update could not be saved.')
-    } finally {
-      setSaving(false)
-    }
-  }
+  const workingItems = data.working?.items || []
   const back = quotation ? '/admin/orders/quotations' : '/admin/orders'
   const numberLabel = quotation ? 'Quote No.' : 'DR No.'
 
@@ -96,25 +70,43 @@ export default function OrderView() {
                 <th className="px-4 py-3 font-medium">Warehouse</th>
                 <th className="px-4 py-3 font-medium">Internal code</th>
                 <th className="px-4 py-3 font-medium">Qty</th>
+                {!quotation && <th className="px-4 py-3 font-medium">Updated qty</th>}
                 <th className="px-4 py-3 text-right font-medium">Unit price</th>
                 <th className="px-4 py-3 text-right font-medium">Amount</th>
               </tr>
             </thead>
             <tbody>
-              {data.items.map((item) => (
+              {data.items.map((item) => {
+                const updated = workingItems.find((line) => line.material_id === item.material_id)
+                const updatedQty = updated && updated.quantity !== item.quantity ? updated.quantity : '—'
+                return (
                 <tr key={item.material_id} className="border-b border-neutral-100">
-                  <td className="px-4 py-3 font-medium">{item.name}</td>
+                  <td className="px-4 py-3 font-medium">
+                    <span className="block">{item.name}</span>
+                    {!quotation && can(user, 'orders.update') && !closed && (
+                      <button type="button" className="mt-1 text-xs underline decoration-brand-500 decoration-2 underline-offset-4" onClick={() => setReturnFocus((current) => current + 1)}>
+                        Return / exchange
+                      </button>
+                    )}
+                  </td>
                   <td className="px-4 py-3">{item.warehouse || '—'}</td>
                   <td className="px-4 py-3">{item.internal_code || '—'}</td>
                   <td className="px-4 py-3">{item.quantity}</td>
+                  {!quotation && <td className="px-4 py-3">{updatedQty}</td>}
                   <td className="px-4 py-3 text-right">{formatPesos(item.unit_price)}</td>
                   <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
       </section>
+      {!quotation && workingItems.some((line) => !data.items.some((item) => item.material_id === line.material_id)) && (
+        <p className="text-sm">
+          Added on an update: {workingItems.filter((line) => !data.items.some((item) => item.material_id === line.material_id)).map((line) => `${line.name} x ${line.quantity}`).join(', ')}
+        </p>
+      )}
 
       <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
         <div className="grid gap-1">
@@ -136,24 +128,15 @@ export default function OrderView() {
         </div>
       </div>
 
-      {!quotation && partial && canUpdatePayment && (
-        <form onSubmit={saveUpdate} className="ml-auto grid w-full max-w-sm gap-3 text-sm">
-          <label htmlFor="payment-update" className="font-medium">Update paid amount</label>
-          <input
-            id="payment-update"
-            className="input"
-            type="text"
-            inputMode="decimal"
-            value={updateAmount}
-            onChange={(event) => setUpdateAmount(event.target.value)}
-            placeholder="Amount received now"
-          />
-          <p className="text-neutral-600">This is added to the balance left. The original paid amount stays as it is.</p>
-          {updateError && <p className="text-red-600">{updateError}</p>}
-          <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
-            {saving ? 'Saving…' : 'Update payment'}
-          </button>
-        </form>
+      {!quotation && (
+        <OrderProgress
+          order={data}
+          orderId={id}
+          onSaved={() => setReload((current) => current + 1)}
+          canEdit={can(user, 'orders.update')}
+          canPay={canUpdatePayment}
+          returnFocus={returnFocus}
+        />
       )}
 
       <dl className="grid gap-4 text-sm sm:grid-cols-2">

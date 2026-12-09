@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ErrorMessage, Loading } from '../../components/Status'
 import { useApi } from '../../hooks/useApi'
 import { apiDelete, apiPost, apiPut } from '../../lib/api'
@@ -214,6 +214,146 @@ function PageList({ rows, onChange }) {
   )
 }
 
+function TermsEditor() {
+  const current = useApi('/api/admin/document-terms')
+  const [text, setText] = useState('')
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (current.data && !ready) {
+      setText(current.data.terms || '')
+      setReady(true)
+    }
+  }, [current.data, ready])
+
+  if (current.loading) return <Loading />
+  if (current.error) return <ErrorMessage error={current.error} />
+
+  async function save(event) {
+    event.preventDefault()
+    setError('')
+    setSaved(false)
+    try {
+      const result = await apiPut('/api/admin/document-terms', { terms: text })
+      setText(result.terms)
+      setSaved(true)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="rounded-2xl border border-neutral-200 p-5 lg:col-span-2">
+      <h2 className="text-lg font-medium">Terms and conditions</h2>
+      <p className="mt-2 text-sm text-neutral-600">Printed on sales documents. Reports leave this out. One line is one term.</p>
+      <textarea className="input mt-4 min-h-32" value={text} onChange={(event) => setText(event.target.value)} />
+      {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+      {saved && <p className="mt-3 text-sm">Saved.</p>}
+      <button type="submit" className="btn btn-primary mt-4">Save terms</button>
+    </form>
+  )
+}
+
+const EMPTY_STORE = {
+  name: '',
+  branch_label: '',
+  address: '',
+  city: '',
+  phone: '',
+  hours: '',
+  map_url: '',
+  map_query: '',
+}
+
+function StoreEditor() {
+  const stores = useApi('/api/admin/stores')
+  const [rows, setRows] = useState(null)
+  const [form, setForm] = useState(EMPTY_STORE)
+  const [editingId, setEditingId] = useState(null)
+  const [error, setError] = useState('')
+
+  if (stores.loading) return <Loading />
+  if (stores.error) return <ErrorMessage error={stores.error} />
+  const list = rows ?? stores.data
+
+  function setField(name, value) {
+    setForm((current) => ({ ...current, [name]: value }))
+  }
+
+  async function save(event) {
+    event.preventDefault()
+    setError('')
+    if (form.name.trim().length < 2) {
+      setError('Enter the store name.')
+      return
+    }
+    try {
+      if (editingId) {
+        const updated = await apiPut(`/api/admin/stores/${editingId}`, form)
+        setRows(list.map((row) => (row.id === editingId ? updated : row)))
+      } else {
+        const created = await apiPost('/api/admin/stores', form)
+        setRows([...list, created])
+      }
+      setForm(EMPTY_STORE)
+      setEditingId(null)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function remove(row) {
+    if (!window.confirm(`Delete ${row.name}?`)) return
+    setError('')
+    try {
+      await apiDelete(`/api/admin/stores/${row.id}`)
+      setRows(list.filter((item) => item.id !== row.id))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-neutral-200 p-5 lg:col-span-2">
+      <h2 className="text-lg font-medium">Store locations</h2>
+      <p className="mt-2 text-sm text-neutral-600">These shops appear on the store locator.</p>
+      <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
+        <input className="input" placeholder="Name" value={form.name} onChange={(event) => setField('name', event.target.value)} />
+        <input className="input" placeholder="Area" value={form.branch_label} onChange={(event) => setField('branch_label', event.target.value)} />
+        <input className="input sm:col-span-2" placeholder="Address" value={form.address} onChange={(event) => setField('address', event.target.value)} />
+        <input className="input" placeholder="City" value={form.city} onChange={(event) => setField('city', event.target.value)} />
+        <input className="input" placeholder="Phone" value={form.phone} onChange={(event) => setField('phone', event.target.value)} />
+        <input className="input" placeholder="Hours" value={form.hours} onChange={(event) => setField('hours', event.target.value)} />
+        <input className="input" placeholder="Map link" value={form.map_url} onChange={(event) => setField('map_url', event.target.value)} />
+        <input className="input sm:col-span-2" placeholder="Map query, such as latitude,longitude" value={form.map_query} onChange={(event) => setField('map_query', event.target.value)} />
+        {error && <p className="text-sm text-red-600 sm:col-span-2">{error}</p>}
+        <div className="flex gap-3 sm:col-span-2">
+          <button type="submit" className="btn btn-primary">{editingId ? 'Save store' : 'Add store'}</button>
+          {editingId && (
+            <button type="button" className="btn btn-outline" onClick={() => { setEditingId(null); setForm(EMPTY_STORE) }}>Cancel</button>
+          )}
+        </div>
+      </form>
+      <ul className="mt-4 divide-y divide-neutral-100">
+        {list.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+            <span>
+              <span className="block font-medium">{row.name}</span>
+              <span className="block text-neutral-600">{row.address}{row.city ? `, ${row.city}` : ''}</span>
+            </span>
+            <span className="flex gap-3">
+              <button type="button" className="underline decoration-brand-500 decoration-2 underline-offset-4" onClick={() => { setEditingId(row.id); setForm({ ...EMPTY_STORE, ...row, branch_label: row.type || '' }) }}>Edit</button>
+              <button type="button" className="text-red-600" onClick={() => remove(row)}>Delete</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function SalesSetup() {
   const pages = useApi('/api/admin/page-names')
   const modes = useApi('/api/admin/delivery-modes')
@@ -236,6 +376,8 @@ export default function SalesSetup() {
         rows={modeRows ?? modes.data}
         onChange={setModeRows}
       />
+      <TermsEditor />
+      <StoreEditor />
     </div>
   )
 }

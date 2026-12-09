@@ -16,6 +16,7 @@ const GROUP_LABELS = {
   orders: 'Orders',
   quotations: 'Quotations',
   partnerships: 'Partnerships',
+  portfolio: 'Portfolio',
   reports: 'Reports',
 }
 
