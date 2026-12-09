@@ -291,6 +291,50 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
   )
 }
 
+export function ReturnRefundForm({ orderId, onSaved }) {
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function save(event) {
+    event.preventDefault()
+    const typed = amount.trim()
+    const value = Number(typed)
+    if (!typed || Number.isNaN(value) || value <= 0) {
+      setError('Enter the amount returned.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await apiPost(`/api/admin/orders/${orderId}/amount-returned`, { amount: value })
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'The amount returned could not be saved.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-sm gap-3 text-sm">
+      <label htmlFor="amount-returned" className="font-medium">Amount returned</label>
+      <input
+        id="amount-returned"
+        className="input"
+        type="text"
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        placeholder="Amount given back now"
+      />
+      {error && <p className="text-red-600">{error}</p>}
+      <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
+        {saving ? 'Saving…' : 'Save'}
+      </button>
+    </form>
+  )
+}
+
 export function OrderHistory({ order }) {
   const history = order.history || []
   return (

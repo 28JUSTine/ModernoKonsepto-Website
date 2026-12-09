@@ -10,7 +10,7 @@ import { paymentLabel } from '../../lib/payment'
 import { can } from '../../lib/roles'
 import { apiPatch } from '../../lib/api'
 import OrderForm from './OrderForm'
-import { OrderHistory, OrderStatus, ReturnForm, UpdateForm } from './OrderProgress'
+import { OrderHistory, OrderStatus, ReturnForm, ReturnRefundForm, UpdateForm } from './OrderProgress'
 
 const SCOPE_LABELS = {
   materials: 'Materials',
@@ -23,6 +23,22 @@ function Row({ label, value }) {
     <div>
       <dt className="text-neutral-600">{label}</dt>
       <dd className="mt-1">{value || '-'}</dd>
+    </div>
+  )
+}
+
+function ReturnBill({ bill }) {
+  return (
+    <div className="ml-auto grid w-fit gap-1 text-right text-sm">
+      <p className="font-medium">Net total: {formatPesos(bill.total)}</p>
+      <p>Payment updates: {formatPesos(bill.payment_updates_total)}</p>
+      <p>Total Paid amount: {formatPesos(bill.total_paid)}</p>
+      <p>Amount to return: {formatPesos(bill.amount_to_return)}</p>
+      {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
+      <p>Return status: {paymentLabel(bill.return_status)}</p>
+      {(bill.refunds || []).map((refund) => (
+        <p key={refund.id}>Amount returned: {formatPesos(refund.amount)}</p>
+      ))}
     </div>
   )
 }
@@ -282,7 +298,14 @@ export default function OrderView() {
               latest={returnItems}
               comparedWith={data.return_revision?.items || []}
             />
-            {data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />}
+            {data.return_bill?.buyer_paid ? (
+              <ReturnBill bill={data.return_bill} />
+            ) : (
+              data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />
+            )}
+            {data.return_bill?.buyer_paid && data.return_bill.return_status !== 'paid' && can(user, 'orders.balance') && (
+              <button type="button" className="btn btn-outline w-fit" onClick={() => setDialog('refund')}>Amount returned</button>
+            )}
             {canPrint && (
               <p className="text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/return-exchange.pdf`}>Return and Exchange Receipt</PrintLink>
@@ -326,6 +349,11 @@ export default function OrderView() {
       {dialog === 'update' && (
         <Popup title="Update order" onClose={() => setDialog('')}>
           <UpdateForm order={data} orderId={id} onSaved={refresh} canPay={canUpdatePayment} />
+        </Popup>
+      )}
+      {dialog === 'refund' && (
+        <Popup title="Amount returned" onClose={() => setDialog('')}>
+          <ReturnRefundForm orderId={id} onSaved={refresh} />
         </Popup>
       )}
       {dialog === 'cancel' && (
