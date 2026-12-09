@@ -34,11 +34,13 @@ function ReturnBill({ bill }) {
       <p>Payment updates: {formatPesos(bill.payment_updates_total)}</p>
       <p>Total Paid amount: {formatPesos(bill.total_paid)}</p>
       <p>Amount to return: {formatPesos(bill.amount_to_return)}</p>
-      {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
-      <p>Return status: {paymentLabel(bill.return_status)}</p>
       {(bill.refunds || []).map((refund) => (
         <p key={refund.id}>Amount returned: {formatPesos(refund.amount)}</p>
       ))}
+      <p>Balance left to return: {formatPesos(bill.return_balance)}</p>
+      <p className="font-medium">Total amount returned: {formatPesos(bill.amount_returned)}</p>
+      {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
+      <p>Return status: {paymentLabel(bill.return_status)}</p>
     </div>
   )
 }
@@ -353,7 +355,7 @@ export default function OrderView() {
       )}
       {dialog === 'refund' && (
         <Popup title="Amount returned" onClose={() => setDialog('')}>
-          <ReturnRefundForm orderId={id} onSaved={refresh} />
+          <ReturnRefundForm orderId={id} balanceLeft={data.return_bill?.return_balance} onSaved={refresh} />
         </Popup>
       )}
       {dialog === 'cancel' && (

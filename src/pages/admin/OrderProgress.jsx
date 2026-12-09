@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import MaterialPicker from '../../components/MaterialPicker'
 import { useApi } from '../../hooks/useApi'
 import { apiPatch, apiPost } from '../../lib/api'
+import { formatPesos } from '../../lib/money'
 
 function blankLine() {
   return { material_id: '', quantity: '1' }
@@ -291,7 +292,7 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
   )
 }
 
-export function ReturnRefundForm({ orderId, onSaved }) {
+export function ReturnRefundForm({ orderId, balanceLeft, onSaved }) {
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -317,6 +318,7 @@ export function ReturnRefundForm({ orderId, onSaved }) {
 
   return (
     <form onSubmit={save} className="grid max-w-sm gap-3 text-sm">
+      <p>Balance left to return: {formatPesos(balanceLeft)}</p>
       <label htmlFor="amount-returned" className="font-medium">Amount returned</label>
       <input
         id="amount-returned"
