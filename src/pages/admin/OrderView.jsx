@@ -182,8 +182,12 @@ export default function OrderView() {
   const updateItems = data.update_revision?.items || []
   const updatedSection = !quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0
   const returnSection = !quotation && Boolean(data.return_revision)
+  const cut = data.return_revision?.saved_at
+  const earlierPayments = updates.filter((row) => !row.paid_on || !cut || Date.parse(row.paid_on) < Date.parse(cut))
+  const laterPayments = updates.filter((row) => row.paid_on && cut && Date.parse(row.paid_on) >= Date.parse(cut))
   const originalUpdates = updatedSection || returnSection ? [] : updates
-  const updatedUpdates = returnSection ? [] : updates
+  const updatedUpdates = returnSection && updatedSection ? earlierPayments : updates
+  const returnUpdates = returnSection && updatedSection ? laterPayments : updates
   const returnBaseline = updateItems.length ? updateItems : data.items
   const returnItems = changedLines(returnBaseline, data.return_revision?.items || [])
   const back = quotation ? '/admin/orders/quotations' : '/admin/orders'
@@ -277,7 +281,7 @@ export default function OrderView() {
         <OrderBill
           quotation={quotation}
           updates={originalUpdates}
-          showStatus={!returnSection}
+          showStatus={!updatedSection && !returnSection}
           bill={{
             assistance_fee: data.assistance_fee,
             goods_total: data.goods_total,
@@ -312,9 +316,9 @@ export default function OrderView() {
               comparedWith={data.return_revision?.items || []}
             />
             {data.return_bill?.buyer_paid ? (
-              <ReturnBill bill={data.return_bill} updates={updates} />
+              <ReturnBill bill={data.return_bill} updates={returnUpdates} />
             ) : (
-              data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />
+              data.return_bill && <OrderBill bill={data.return_bill} updates={returnUpdates} quotation={quotation} />
             )}
             {data.return_bill?.buyer_paid && data.return_bill.return_status !== 'paid' && can(user, 'orders.balance') && (
               <button type="button" className="btn btn-outline w-fit" onClick={() => setDialog('refund')}>Amount returned</button>
