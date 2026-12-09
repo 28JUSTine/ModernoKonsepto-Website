@@ -2,7 +2,7 @@ import { Mail, MessageCircle } from 'lucide-react'
 import { useSite } from '../../context/SiteContext'
 import QuotationForm from '../forms/QuotationForm'
 
-export default function ContactSection({ site, defaultProducts, title = "We'd love to hear from you!" }) {
+export default function ContactSection({ site, title = "We'd love to hear from you!" }) {
   const { branches } = useSite()
 
   return (
@@ -47,7 +47,7 @@ export default function ContactSection({ site, defaultProducts, title = "We'd lo
         </ul>
       </div>
       <div className="rounded-2xl border border-neutral-200 p-5 shadow-sm sm:p-8 lg:p-10">
-        <QuotationForm key={defaultProducts} defaultProducts={defaultProducts} />
+        <QuotationForm />
       </div>
     </section>
   )

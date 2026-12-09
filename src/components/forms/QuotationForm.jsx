@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { apiPost, mediaUrl } from '../../lib/api'
 import { brandSrc } from '../../lib/brands'
+import { quotationMessage, useQuotation } from '../../context/QuotationContext'
 import Field from './Field'
 
 function pageLogo(page) {
@@ -8,7 +9,8 @@ function pageLogo(page) {
   return brandSrc(page.name)
 }
 
-export default function QuotationForm({ defaultProducts = '' }) {
+export default function QuotationForm() {
+  const { items } = useQuotation()
   const [location, setLocation] = useState('')
   const [error, setError] = useState('')
   const [pages, setPages] = useState([])
@@ -19,8 +21,9 @@ export default function QuotationForm({ defaultProducts = '' }) {
     if (!page.messenger_url) return
     try {
       const url = new URL(page.messenger_url)
-      if (defaultProducts && !url.searchParams.has('text')) {
-        url.searchParams.set('text', `Quotation for ${defaultProducts}`)
+      const message = quotationMessage(items)
+      if (message && !url.searchParams.has('text')) {
+        url.searchParams.set('text', message)
       }
       window.location.assign(url.toString())
     } catch {
@@ -66,7 +69,6 @@ export default function QuotationForm({ defaultProducts = '' }) {
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-5" noValidate>
-      {defaultProducts && <p className="text-sm text-neutral-600">Quotation for {defaultProducts}.</p>}
       <Field label="Location" name="location" required error={error}>
         <input
           id="location"
