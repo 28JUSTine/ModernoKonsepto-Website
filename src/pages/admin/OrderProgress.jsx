@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import MaterialPicker from '../../components/MaterialPicker'
 import { useApi } from '../../hooks/useApi'
 import { apiPatch, apiPost } from '../../lib/api'
+import { formatPesos } from '../../lib/money'
 
 function blankLine() {
   return { material_id: '', quantity: '1' }
@@ -33,7 +34,7 @@ function when(value) {
   return date.toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
 }
 
-function LineEditor({ lines, setLines, materials }) {
+function LineEditor({ lines, setLines, materials, addLabel }) {
   function changeLine(index, field, value) {
     setLines(lines.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
   }
@@ -61,9 +62,11 @@ function LineEditor({ lines, setLines, materials }) {
           </button>
         </div>
       ))}
-      <button type="button" className="btn btn-outline w-fit" onClick={() => setLines([...lines, blankLine()])}>
-        Add material
-      </button>
+      {addLabel && (
+        <button type="button" className="btn btn-outline w-fit" onClick={() => setLines([...lines, blankLine()])}>
+          {addLabel}
+        </button>
+      )}
     </div>
   )
 }
@@ -112,30 +115,56 @@ export function OrderStatus({ order, orderId, onSaved, canEdit }) {
   return (
     <label className="grid w-40 gap-1 text-sm">
       <span className="sr-only">Status</span>
-      <select className="input" value={status} disabled={closed || !canEdit} onChange={(event) => save(event.target.value)}>
-        <option value="ongoing">Ongoing</option>
-        <option value="complete">Complete</option>
-        <option value="cancelled">Cancelled</option>
-      </select>
+      {status === 'cancelled' ? (
+        <p className="input">Cancelled</p>
+      ) : (
+        <select className="input" value={status} disabled={!canEdit} onChange={(event) => save(event.target.value)}>
+          <option value="ongoing">Ongoing</option>
+          <option value="complete">Complete</option>
+        </select>
+      )}
       {closed && <span className="text-neutral-600">This DR is closed.</span>}
       {error && <span className="text-red-600">{error}</span>}
     </label>
   )
 }
 
+function currentReturnLines(order) {
+  if (order.return_revision?.items?.length) return order.return_revision.items
+  if (order.update_revision?.items?.length) return order.update_revision.items
+  return order.items || []
+}
+
+function splitReturn(order) {
+  const returned = currentReturnLines(order).map((item) => ({
+    material_id: String(item.material_id),
+    quantity: String(item.quantity),
+  }))
+  return { returned, exchange: [] }
+}
+
 export function ReturnForm({ order, orderId, onSaved }) {
   const lookups = useApi('/api/admin/order-form')
-  const [lines, setLines] = useState(() => linesFrom(order))
+  const initial = splitReturn(order)
+  const [returned, setReturned] = useState(initial.returned)
+  const [exchange, setExchange] = useState(initial.exchange)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const materials = lookups.data?.materials || []
 
   async function save(event) {
     event.preventDefault()
     setError('')
+    const chosen = [...returned, ...exchange].filter((line) => line.material_id)
+    const ids = chosen.map((line) => line.material_id)
+    if (new Set(ids).size !== ids.length) {
+      setError('Each material can be on the return only once.')
+      return
+    }
     setSaving(true)
     try {
-      const message = await postRevision(orderId, 'return', lines, note, null)
+      const message = await postRevision(orderId, 'return', chosen, note, null)
       if (message) setError(message)
       else onSaved()
     } catch (err) {
@@ -146,9 +175,15 @@ export function ReturnForm({ order, orderId, onSaved }) {
   }
 
   return (
-    <form onSubmit={save} className="grid gap-3">
-      <p className="text-sm text-neutral-600">The original order stays as it was saved. Change the quantity, add a material, or write a note.</p>
-      <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} />
+    <form onSubmit={save} className="grid gap-5">
+      <div className="grid gap-3">
+        <h4 className="font-medium">Return</h4>
+        <LineEditor lines={returned} setLines={setReturned} materials={materials} />
+      </div>
+      <div className="grid gap-3 border-t border-neutral-200 pt-4">
+        <h4 className="font-medium">Exchange</h4>
+        <LineEditor lines={exchange} setLines={setExchange} materials={materials} addLabel="Select material" />
+      </div>
       <label className="grid gap-2 text-sm">
         <span className="font-medium">Notes</span>
         <textarea className="input min-h-16" value={note} onChange={(event) => setNote(event.target.value)} />
@@ -213,7 +248,7 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
     <div className="grid gap-6">
       <form onSubmit={save} className="grid gap-3">
         <p className="text-sm text-neutral-600">This saves a new version of the materials, location, delivery, and payment method. The first saved order is not changed.</p>
-        <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} />
+        <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} addLabel="Add material" />
         <div className="grid gap-3 sm:grid-cols-2">
           <input className="input" placeholder="Address" value={place.address} onChange={(event) => setPlace({ ...place, address: event.target.value })} />
           <input className="input" placeholder="City" value={place.city} onChange={(event) => setPlace({ ...place, city: event.target.value })} />
@@ -236,7 +271,17 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
         <button type="submit" className="btn btn-primary w-fit" disabled={saving}>Save update</button>
       </form>
 
-      {order.payment_status === 'partial' && canPay && (
+      {order.return_revision && returnOwed(order) > 0 && canPay && (
+        <div className="border-t border-neutral-200 pt-4">
+          <UpdatedPaymentForm orderId={orderId} onSaved={onSaved} path="return-payment" />
+        </div>
+      )}
+      {!order.return_revision && order.update_revision && Number(order.update_bill?.balance) > 0 && canPay && (
+        <div className="border-t border-neutral-200 pt-4">
+          <UpdatedPaymentForm orderId={orderId} onSaved={onSaved} />
+        </div>
+      )}
+      {!order.return_revision && !order.update_revision && Number(order.balance) > 0 && canPay && (
         <form onSubmit={savePayment} className="grid max-w-sm gap-3 border-t border-neutral-200 pt-4 text-sm">
           <label htmlFor="payment-update" className="font-medium">Update paid amount</label>
           <input
@@ -259,10 +304,110 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
   )
 }
 
-export function OrderHistory({ order }) {
+function returnOwed(order) {
+  const bill = order.return_bill
+  if (!bill) return 0
+  if (bill.buyer_paid) return Number(bill.balance_to_pay)
+  return Number(bill.balance)
+}
+
+export function UpdatedPaymentForm({ orderId, onSaved, path = 'updated-payment' }) {
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function save(event) {
+    event.preventDefault()
+    const typed = amount.trim()
+    const value = Number(typed)
+    if (!typed || Number.isNaN(value) || value <= 0) {
+      setError('Enter the amount received.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await apiPost(`/api/admin/orders/${orderId}/${path}`, { amount: value })
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'The payment could not be saved.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-sm gap-3 text-sm">
+      <label htmlFor="updated-payment" className="font-medium">Update paid amount</label>
+      <input
+        id="updated-payment"
+        className="input"
+        type="text"
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        placeholder="Amount received now"
+      />
+      <p className="text-neutral-600">This is added to the balance left. The original paid amount stays as it is.</p>
+      {error && <p className="text-red-600">{error}</p>}
+      <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
+        {saving ? 'Saving…' : 'Update payment'}
+      </button>
+    </form>
+  )
+}
+
+export function ReturnRefundForm({ orderId, balanceLeft, onSaved }) {
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function save(event) {
+    event.preventDefault()
+    const typed = amount.trim()
+    const value = Number(typed)
+    if (!typed || Number.isNaN(value) || value <= 0) {
+      setError('Enter the amount returned.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await apiPost(`/api/admin/orders/${orderId}/amount-returned`, { amount: value })
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'The amount returned could not be saved.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-sm gap-3 text-sm">
+      <p>Balance left to return: {formatPesos(balanceLeft)}</p>
+      <label htmlFor="amount-returned" className="font-medium">Amount returned</label>
+      <input
+        id="amount-returned"
+        className="input"
+        type="text"
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        placeholder="Amount given back now"
+      />
+      {error && <p className="text-red-600">{error}</p>}
+      <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
+        {saving ? 'Saving…' : 'Save'}
+      </button>
+    </form>
+  )
+}
+
+export function OrderHistory({ order, canDownload }) {
   const history = order.history || []
   return (
     <section className="rounded-2xl border border-neutral-200 p-5">
+      {canDownload && (
+        <a className="btn btn-outline mb-3" href={`/api/admin/orders/${order.id}/history-order.pdf`}>Download history</a>
+      )}
       <h3 className="text-lg font-medium">History</h3>
       {history.length === 0 && <p className="mt-2 text-sm text-neutral-600">No changes have been saved yet.</p>}
       <ul className="mt-3 grid max-h-[70vh] gap-3 overflow-y-auto text-sm">
