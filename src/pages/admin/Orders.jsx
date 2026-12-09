@@ -1,5 +1,5 @@
-import { Link } from 'react-router'
 import { useState } from 'react'
+import { useNavigate } from 'react-router'
 import OrderToolbar from '../../components/admin/OrderToolbar'
 import Pager from '../../components/Pager'
 import { ErrorMessage, Loading } from '../../components/Status'
@@ -12,10 +12,10 @@ import { can } from '../../lib/roles'
 
 export default function Orders({ kind = 'order' }) {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [page, setPage] = useState(1)
   const base = kind === 'quotation' ? '/api/admin/quotations' : '/api/admin/orders'
   const orders = useApi(`${base}?page=${page}`)
-  const canSell = can(user, 'orders.update')
   const canPrintQuote = can(user, 'quotations.view')
   const quotation = kind === 'quotation'
 
@@ -43,17 +43,17 @@ export default function Orders({ kind = 'order' }) {
                 {!quotation && <th className="py-3 pr-4 font-medium">Balance</th>}
                 {!quotation && <th className="py-3 pr-4 font-medium">Payment status</th>}
                 {!quotation && <th className="py-3 pr-4 font-medium">Status</th>}
-                {((!quotation && canSell) || (quotation && canPrintQuote)) && <th className="py-3 font-medium">Documents</th>}
+                {quotation && canPrintQuote && <th className="py-3 font-medium">Documents</th>}
               </tr>
             </thead>
             <tbody>
               {rows.map((order) => (
-                <tr key={order.id} className="border-b border-neutral-100">
-                  <td className="py-3 pr-4">
-                    <Link to={`/admin/orders/${order.id}`} className="font-medium underline decoration-brand-500 decoration-2 underline-offset-4">
-                      {order.order_number}
-                    </Link>
-                  </td>
+                <tr
+                  key={order.id}
+                  className="cursor-pointer border-b border-neutral-100 hover:bg-neutral-50"
+                  onClick={() => navigate(`/admin/orders/${order.id}`)}
+                >
+                  <td className="py-3 pr-4 font-medium">{order.order_number}</td>
                   <td className="py-3 pr-4">{order.customer_name || order.buyer?.name || 'Customer'}</td>
                   <td className="py-3 pr-4"><BrandName name={order.page_name} empty="Not assigned" /></td>
                   <td className="py-3 pr-4">{formatPesos(order.total)}</td>
@@ -69,18 +69,15 @@ export default function Orders({ kind = 'order' }) {
                       {order.fulfillment_status === 'complete' ? 'Complete' : order.fulfillment_status === 'cancelled' ? 'Cancelled' : 'Ongoing'}
                     </td>
                   )}
-                  {!quotation && canSell && (
-                    <td className="py-3">
-                      <span className="flex flex-wrap gap-x-2 gap-y-1">
-                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
-                        <span className="text-neutral-300">/</span>
-                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
-                      </span>
-                    </td>
-                  )}
                   {quotation && canPrintQuote && (
                     <td className="py-3">
-                      <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/quotations/${order.id}/quotation.pdf`}>Quotation</a>
+                      <a
+                        className="underline decoration-brand-500 decoration-2 underline-offset-4"
+                        href={`/api/admin/quotations/${order.id}/quotation.pdf`}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        Quotation
+                      </a>
                     </td>
                   )}
                 </tr>
