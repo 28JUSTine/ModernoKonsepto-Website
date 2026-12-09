@@ -42,6 +42,7 @@ function ReturnBill({ bill, updates }) {
       {giveBack && <p className="font-medium">Total amount returned: {formatPesos(bill.amount_returned)}</p>}
       {Number(bill.balance_to_pay) > 0 && <p>Balance To Pay: {formatPesos(bill.balance_to_pay)}</p>}
       {giveBack && <p>Return status: {paymentLabel(bill.return_status)}</p>}
+      {!giveBack && <p>Payment status: {paymentLabel(bill.payment_status)}</p>}
       {updates.map((update) => (
         <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
       ))}
@@ -49,7 +50,7 @@ function ReturnBill({ bill, updates }) {
   )
 }
 
-function OrderBill({ bill, updates, quotation }) {
+function OrderBill({ bill, updates, quotation, showStatus = true }) {
   return (
     <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
       <div className="grid gap-1">
@@ -64,7 +65,7 @@ function OrderBill({ bill, updates, quotation }) {
         <p>
           {Number(bill.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {bill.balance == null ? formatPesos(0) : formatPesos(bill.balance)}
         </p>
-        {!quotation && <p>Payment status: {paymentLabel(bill.payment_status)}</p>}
+        {showStatus && !quotation && <p>Payment status: {paymentLabel(bill.payment_status)}</p>}
         {updates.map((update) => (
           <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
         ))}
@@ -276,6 +277,7 @@ export default function OrderView() {
         <OrderBill
           quotation={quotation}
           updates={originalUpdates}
+          showStatus={!returnSection}
           bill={{
             assistance_fee: data.assistance_fee,
             goods_total: data.goods_total,
@@ -291,7 +293,7 @@ export default function OrderView() {
         {updatedSection && (
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
-            {data.update_bill && <OrderBill bill={data.update_bill} updates={updatedUpdates} quotation={quotation} />}
+            {data.update_bill && <OrderBill bill={data.update_bill} updates={updatedUpdates} quotation={quotation} showStatus={!returnSection} />}
             {canPrint && (
               <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/updated-sales-order.pdf`}>Updated sales order</PrintLink>
