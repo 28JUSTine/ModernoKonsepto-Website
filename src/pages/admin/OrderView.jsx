@@ -226,9 +226,11 @@ export default function OrderView() {
           {canChange && !data.update_revision && (
             <button type="button" className="btn btn-primary" onClick={() => setDialog('edit')}>Edit</button>
           )}
+          {!quotation && canChange && data.fulfillment_status !== 'complete' && (
+            <button type="button" className="btn btn-outline" onClick={() => setDialog('update')}>Update</button>
+          )}
           {!quotation && canChange && (
             <>
-              <button type="button" className="btn btn-outline" onClick={() => setDialog('update')}>Update</button>
               <button type="button" className="btn btn-outline" onClick={() => setDialog('return')}>Return</button>
               <button type="button" className="btn btn-outline" onClick={() => setDialog('cancel')}>Cancel</button>
             </>
