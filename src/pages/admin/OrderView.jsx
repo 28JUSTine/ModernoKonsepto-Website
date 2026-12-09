@@ -27,6 +27,30 @@ function Row({ label, value }) {
   )
 }
 
+function OrderBill({ bill, updates, quotation }) {
+  return (
+    <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
+      <div className="grid gap-1">
+        <p>Assistance fee: {formatPesos(bill.assistance_fee)}</p>
+        <p>Items: {formatPesos(bill.goods_total)}</p>
+        <p>Delivery fee: {formatPesos(bill.delivery_fee)}</p>
+      </div>
+      <div className="grid gap-1">
+        <p>Discount: {formatPesos(bill.discount_amount)}</p>
+        <p className="font-medium">Net total: {formatPesos(bill.total)}</p>
+        <p>Paid amount: {bill.paid_amount == null ? '—' : formatPesos(bill.paid_amount)}</p>
+        <p>
+          {Number(bill.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {bill.balance == null ? formatPesos(0) : formatPesos(bill.balance)}
+        </p>
+        {!quotation && <p>Payment status: {paymentLabel(bill.payment_status)}</p>}
+        {updates.map((update) => (
+          <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function PrintLink({ href, children }) {
   return (
     <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={href}>{children}</a>
@@ -222,29 +246,25 @@ export default function OrderView() {
           </div>
         </section>
 
-        <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
-          <div className="grid gap-1">
-            <p>Assistance fee: {formatPesos(data.assistance_fee)}</p>
-            <p>Items: {formatPesos(data.goods_total)}</p>
-            <p>Delivery fee: {formatPesos(data.delivery_fee)}</p>
-          </div>
-          <div className="grid gap-1">
-            <p>Discount: {formatPesos(data.discount_amount)}</p>
-            <p className="font-medium">Net total: {formatPesos(data.total)}</p>
-            <p>Paid amount: {data.paid_amount == null ? '—' : formatPesos(data.paid_amount)}</p>
-            <p>
-              {Number(data.balance) > 0 ? 'Balance To Pay' : 'Balance'}: {data.balance == null ? formatPesos(0) : formatPesos(data.balance)}
-            </p>
-            {!quotation && <p>Payment status: {paymentLabel(data.payment_status)}</p>}
-            {updates.map((update) => (
-              <p key={update.id}>Payment update: {formatPesos(update.amount)}</p>
-            ))}
-          </div>
-        </div>
+        <OrderBill
+          quotation={quotation}
+          updates={updates}
+          bill={{
+            assistance_fee: data.assistance_fee,
+            goods_total: data.goods_total,
+            delivery_fee: data.delivery_fee,
+            discount_amount: data.discount_amount,
+            total: data.total,
+            paid_amount: data.paid_amount,
+            balance: data.balance,
+            payment_status: data.payment_status,
+          }}
+        />
 
         {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
+            {data.update_bill && <OrderBill bill={data.update_bill} updates={updates} quotation={quotation} />}
             {canPrint && (
               <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/updated-sales-order.pdf`}>Updated sales order</PrintLink>
@@ -262,6 +282,7 @@ export default function OrderView() {
               latest={returnItems}
               comparedWith={data.return_revision?.items || []}
             />
+            {data.return_bill && <OrderBill bill={data.return_bill} updates={updates} quotation={quotation} />}
             {canPrint && (
               <p className="text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/return-exchange.pdf`}>Return and Exchange Receipt</PrintLink>
