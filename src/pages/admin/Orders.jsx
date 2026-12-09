@@ -75,12 +75,6 @@ export default function Orders({ kind = 'order' }) {
                         <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/sales-order.pdf`}>Sales order</a>
                         <span className="text-neutral-300">/</span>
                         <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/delivery-receipt.pdf`}>Receipt</a>
-                        {order.payment_updates?.length > 0 && (
-                          <>
-                            <span className="text-neutral-300">/</span>
-                            <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/orders/${order.id}/updated-receipt.pdf`}>Updated receipt</a>
-                          </>
-                        )}
                       </span>
                     </td>
                   )}

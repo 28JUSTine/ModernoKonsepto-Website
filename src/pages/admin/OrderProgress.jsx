@@ -268,7 +268,7 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
         <button type="submit" className="btn btn-primary w-fit" disabled={saving}>Save update</button>
       </form>
 
-      {order.payment_status === 'partial' && canPay && (
+      {Number(order.balance) > 0 && canPay && (
         <form onSubmit={savePayment} className="grid max-w-sm gap-3 border-t border-neutral-200 pt-4 text-sm">
           <label htmlFor="payment-update" className="font-medium">Update paid amount</label>
           <input

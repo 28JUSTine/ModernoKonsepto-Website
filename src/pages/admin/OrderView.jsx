@@ -161,16 +161,6 @@ export default function OrderView() {
                   <PrintLink href={`/api/admin/orders/${id}/sales-order.pdf`}>Sales order</PrintLink>
                   <span className="text-neutral-300">/</span>
                   <PrintLink href={`/api/admin/orders/${id}/delivery-receipt.pdf`}>Delivery receipt</PrintLink>
-                  {updates.length > 0 && (
-                    <>
-                      <span className="text-neutral-300">/</span>
-                      <PrintLink href={`/api/admin/orders/${id}/updated-receipt.pdf`}>Print Updated Receipt</PrintLink>
-                    </>
-                  )}
-                  <span className="text-neutral-300">/</span>
-                  <PrintLink href={`/api/admin/orders/${id}/updated-order.pdf`}>Print Updated Order</PrintLink>
-                  <span className="text-neutral-300">/</span>
-                  <PrintLink href={`/api/admin/orders/${id}/history-order.pdf`}>Print History Order</PrintLink>
                 </>
               )}
             </p>
@@ -233,15 +223,31 @@ export default function OrderView() {
         </section>
 
         {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
-          <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
+          <div className="grid gap-3">
+            <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
+            {canPrint && (
+              <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+                <PrintLink href={`/api/admin/orders/${id}/updated-sales-order.pdf`}>Updated sales order</PrintLink>
+                <span className="text-neutral-300">/</span>
+                <PrintLink href={`/api/admin/orders/${id}/updated-receipt.pdf`}>Updated Delivery Receipt</PrintLink>
+              </p>
+            )}
+          </div>
         )}
         {!quotation && returnItems.length > 0 && (
-          <MaterialSection
-            title="Return / exchange"
-            original={data.items}
-            latest={returnItems}
-            comparedWith={data.return_revision?.items || []}
-          />
+          <div className="grid gap-3">
+            <MaterialSection
+              title="Return / exchange"
+              original={data.items}
+              latest={returnItems}
+              comparedWith={data.return_revision?.items || []}
+            />
+            {canPrint && (
+              <p className="text-sm">
+                <PrintLink href={`/api/admin/orders/${id}/return-exchange.pdf`}>Return and Exchange Receipt</PrintLink>
+              </p>
+            )}
+          </div>
         )}
 
         <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
