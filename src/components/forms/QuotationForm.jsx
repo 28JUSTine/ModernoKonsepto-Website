@@ -8,8 +8,6 @@ function pageLogo(page) {
   return brandSrc(page.name)
 }
 
-const FAR_KM = 80
-
 export default function QuotationForm({ defaultProducts = '' }) {
   const [location, setLocation] = useState('')
   const [error, setError] = useState('')
@@ -56,13 +54,7 @@ export default function QuotationForm({ defaultProducts = '' }) {
         setError('No branch has been added yet.')
         return
       }
-      const nearest = matches[0]
       const recognized = result.recognized !== false
-      const far = !recognized || (nearest.distance_km != null && nearest.distance_km > FAR_KM)
-      if (matches.length === 1 && nearest.messenger_url && !far) {
-        openMessenger(nearest)
-        return
-      }
       setNote(suggestionNote(place, recognized, matches))
       setPages(matches)
     } catch (err) {

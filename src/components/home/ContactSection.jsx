@@ -10,7 +10,7 @@ export default function ContactSection({ site, defaultProducts, title = "We'd lo
       <div>
         <h2 className="text-3xl font-medium sm:text-4xl">{title}</h2>
         <p className="mt-4 text-neutral-600">
-          Enter your city or municipality. Request Quotation opens the Messenger of the nearest branch, even when it is far away.
+          Enter your city or municipality. The nearest page is shown first. Open Messenger when you are ready to send the quotation.
         </p>
         <ul className="mt-8 space-y-5">
           {branches.map((branch) => (
