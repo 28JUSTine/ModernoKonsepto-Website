@@ -68,11 +68,12 @@ function changedLines(original, latest) {
   return rows
 }
 
-function UpdatedMaterials({ original, latest }) {
+function MaterialSection({ title, original, latest, comparedWith }) {
+  const source = comparedWith || latest
   return (
     <section className="overflow-hidden rounded-2xl border-2 border-ink">
       <div className="bg-brand-500 px-4 py-3">
-        <h3 className="text-lg font-medium">Updated Materials</h3>
+        <h3 className="text-lg font-medium">{title}</h3>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">
@@ -91,7 +92,7 @@ function UpdatedMaterials({ original, latest }) {
             {latest.map((line) => {
               const earlier = original.find((item) => item.material_id === line.material_id)
               const amount = cents(line.quantity) * cents(line.unit_price)
-              const quote = lineQuote(original, latest, line)
+              const quote = lineQuote(original, source, line)
               return (
                 <tr key={line.material_id} className="border-b border-neutral-100">
                   <td className="px-4 py-3 font-medium">
@@ -226,36 +227,21 @@ export default function OrderView() {
                     <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>
                   </tr>
                 ))}
-                {returnItems.length > 0 && (
-                  <tr className="border-y border-ink bg-sand">
-                    <td className="px-4 py-2 font-medium" colSpan={6}>Return / exchange</td>
-                  </tr>
-                )}
-                {returnItems.map((line) => {
-                  const earlier = data.items.find((item) => item.material_id === line.material_id)
-                  const amount = cents(line.quantity) * cents(line.unit_price)
-                  const quote = lineQuote(data.items, data.return_revision?.items || [], line)
-                  return (
-                    <tr key={`return-${line.material_id}`} className="border-b border-neutral-100">
-                      <td className="px-4 py-3 font-medium">
-                        <span className="block">{line.name}</span>
-                        {quote && <span className="mt-1 block text-xs font-normal text-neutral-600">{quote}</span>}
-                      </td>
-                      <td className="px-4 py-3">{line.warehouse || '—'}</td>
-                      <td className="px-4 py-3">{line.internal_code || '—'}</td>
-                      <td className="px-4 py-3">{earlier ? `${earlier.quantity} to ${line.quantity}` : line.quantity}</td>
-                      <td className="px-4 py-3 text-right">{formatPesos(line.unit_price)}</td>
-                      <td className="px-4 py-3 text-right">{line.quantity ? formatPesos(amount) : formatPesos(0)}</td>
-                    </tr>
-                  )
-                })}
               </tbody>
             </table>
           </div>
         </section>
 
         {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
-          <UpdatedMaterials original={data.items} latest={updateItems} />
+          <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
+        )}
+        {!quotation && returnItems.length > 0 && (
+          <MaterialSection
+            title="Return / exchange"
+            original={data.items}
+            latest={returnItems}
+            comparedWith={data.return_revision?.items || []}
+          />
         )}
 
         <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
