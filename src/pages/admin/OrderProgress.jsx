@@ -33,7 +33,7 @@ function when(value) {
   return date.toLocaleString('en-PH', { timeZone: 'Asia/Manila' })
 }
 
-function LineEditor({ lines, setLines, materials }) {
+function LineEditor({ lines, setLines, materials, addLabel }) {
   function changeLine(index, field, value) {
     setLines(lines.map((line, lineIndex) => (lineIndex === index ? { ...line, [field]: value } : line)))
   }
@@ -61,9 +61,11 @@ function LineEditor({ lines, setLines, materials }) {
           </button>
         </div>
       ))}
-      <button type="button" className="btn btn-outline w-fit" onClick={() => setLines([...lines, blankLine()])}>
-        Add material
-      </button>
+      {addLabel && (
+        <button type="button" className="btn btn-outline w-fit" onClick={() => setLines([...lines, blankLine()])}>
+          {addLabel}
+        </button>
+      )}
     </div>
   )
 }
@@ -123,19 +125,41 @@ export function OrderStatus({ order, orderId, onSaved, canEdit }) {
   )
 }
 
+function splitReturn(order) {
+  const source = order.working?.items?.length ? order.working.items : order.items
+  const originalIds = new Set((order.items || []).map((item) => String(item.material_id)))
+  const returned = []
+  const exchange = []
+  for (const item of source) {
+    const line = { material_id: String(item.material_id), quantity: String(item.quantity) }
+    if (originalIds.has(line.material_id)) returned.push(line)
+    else exchange.push(line)
+  }
+  return { returned, exchange }
+}
+
 export function ReturnForm({ order, orderId, onSaved }) {
   const lookups = useApi('/api/admin/order-form')
-  const [lines, setLines] = useState(() => linesFrom(order))
+  const initial = splitReturn(order)
+  const [returned, setReturned] = useState(initial.returned)
+  const [exchange, setExchange] = useState(initial.exchange)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const materials = lookups.data?.materials || []
 
   async function save(event) {
     event.preventDefault()
     setError('')
+    const chosen = [...returned, ...exchange].filter((line) => line.material_id)
+    const ids = chosen.map((line) => line.material_id)
+    if (new Set(ids).size !== ids.length) {
+      setError('Each material can be on the return only once.')
+      return
+    }
     setSaving(true)
     try {
-      const message = await postRevision(orderId, 'return', lines, note, null)
+      const message = await postRevision(orderId, 'return', chosen, note, null)
       if (message) setError(message)
       else onSaved()
     } catch (err) {
@@ -146,9 +170,17 @@ export function ReturnForm({ order, orderId, onSaved }) {
   }
 
   return (
-    <form onSubmit={save} className="grid gap-3">
-      <p className="text-sm text-neutral-600">The original order stays as it was saved. Change the quantity, add a material, or write a note.</p>
-      <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} />
+    <form onSubmit={save} className="grid gap-5">
+      <div className="grid gap-3">
+        <h4 className="font-medium">Return</h4>
+        <p className="text-sm text-neutral-600">The original order stays as it was saved. Reduce or raise the quantity here.</p>
+        <LineEditor lines={returned} setLines={setReturned} materials={materials} />
+      </div>
+      <div className="grid gap-3 border-t border-neutral-200 pt-4">
+        <h4 className="font-medium">Exchange</h4>
+        <p className="text-sm text-neutral-600">Select the material that replaces what was returned. A higher or lower price is quoted on the update and in the history.</p>
+        <LineEditor lines={exchange} setLines={setExchange} materials={materials} addLabel="Select material" />
+      </div>
       <label className="grid gap-2 text-sm">
         <span className="font-medium">Notes</span>
         <textarea className="input min-h-16" value={note} onChange={(event) => setNote(event.target.value)} />
@@ -213,7 +245,7 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
     <div className="grid gap-6">
       <form onSubmit={save} className="grid gap-3">
         <p className="text-sm text-neutral-600">This saves a new version of the materials, location, delivery, and payment method. The first saved order is not changed.</p>
-        <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} />
+        <LineEditor lines={lines} setLines={setLines} materials={lookups.data?.materials || []} addLabel="Add material" />
         <div className="grid gap-3 sm:grid-cols-2">
           <input className="input" placeholder="Address" value={place.address} onChange={(event) => setPlace({ ...place, address: event.target.value })} />
           <input className="input" placeholder="City" value={place.city} onChange={(event) => setPlace({ ...place, city: event.target.value })} />

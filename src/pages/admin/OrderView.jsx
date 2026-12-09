@@ -33,6 +33,87 @@ function PrintLink({ href, children }) {
   )
 }
 
+function cents(value) {
+  return Math.round(Number(value || 0) * 100) / 100
+}
+
+function priceGap(name, earlier, later) {
+  const difference = cents(later) - cents(earlier)
+  if (!difference) return ''
+  const direction = difference > 0 ? 'higher' : 'lower'
+  return `${formatPesos(Math.abs(difference))} ${direction} than ${name}`
+}
+
+function lineQuote(originalItems, latestItems, line) {
+  const earlier = originalItems.find((item) => item.material_id === line.material_id)
+  if (earlier) return priceGap(earlier.name, earlier.unit_price, line.unit_price)
+  const reduced = originalItems.filter((item) => {
+    const current = latestItems.find((row) => row.material_id === item.material_id)
+    return !current || current.quantity < item.quantity
+  })
+  return reduced.map((item) => priceGap(item.name, item.unit_price, line.unit_price)).filter(Boolean).join('. ')
+}
+
+function changedLines(original, latest) {
+  if (!latest.length) return []
+  const rows = latest.filter((line) => {
+    const earlier = original.find((item) => item.material_id === line.material_id)
+    return !earlier || earlier.quantity !== line.quantity || cents(earlier.unit_price) !== cents(line.unit_price)
+  })
+  for (const item of original) {
+    if (!latest.some((line) => line.material_id === item.material_id)) {
+      rows.push({ ...item, quantity: 0, unit_price: item.unit_price, warehouse: item.warehouse, internal_code: item.internal_code })
+    }
+  }
+  return rows
+}
+
+function UpdatedMaterials({ original, latest }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border-2 border-ink">
+      <div className="bg-brand-500 px-4 py-3">
+        <h3 className="text-lg font-medium">Updated Materials</h3>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
+            <tr>
+              <th className="px-4 py-3 font-medium">Material</th>
+              <th className="px-4 py-3 font-medium">Warehouse</th>
+              <th className="px-4 py-3 font-medium">Internal code</th>
+              <th className="px-4 py-3 font-medium">Qty</th>
+              <th className="px-4 py-3 font-medium">Updated qty</th>
+              <th className="px-4 py-3 text-right font-medium">Unit price</th>
+              <th className="px-4 py-3 text-right font-medium">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {latest.map((line) => {
+              const earlier = original.find((item) => item.material_id === line.material_id)
+              const amount = cents(line.quantity) * cents(line.unit_price)
+              const quote = lineQuote(original, latest, line)
+              return (
+                <tr key={line.material_id} className="border-b border-neutral-100">
+                  <td className="px-4 py-3 font-medium">
+                    <span className="block">{line.name}</span>
+                    {quote && <span className="mt-1 block text-xs font-normal text-neutral-600">{quote}</span>}
+                  </td>
+                  <td className="px-4 py-3">{line.warehouse || '—'}</td>
+                  <td className="px-4 py-3">{line.internal_code || '—'}</td>
+                  <td className="px-4 py-3">{earlier ? earlier.quantity : '—'}</td>
+                  <td className="px-4 py-3">{line.quantity}</td>
+                  <td className="px-4 py-3 text-right">{formatPesos(line.unit_price)}</td>
+                  <td className="px-4 py-3 text-right">{formatPesos(amount)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
 export default function OrderView() {
   const { id } = useParams()
   const { user } = useAuth()
@@ -50,8 +131,8 @@ export default function OrderView() {
   const canPrint = quotation ? can(user, 'quotations.view') : can(user, 'orders.update')
   const canUpdatePayment = can(user, 'orders.balance') || can(user, 'orders.update')
   const updates = data.payment_updates || []
-  const workingItems = data.working?.items || []
-  const added = workingItems.filter((line) => !data.items.some((item) => item.material_id === line.material_id))
+  const updateItems = data.update_revision?.items || []
+  const returnItems = changedLines(data.items, data.return_revision?.items || [])
   const back = quotation ? '/admin/orders/quotations' : '/admin/orders'
   const numberLabel = quotation ? 'Quote No.' : 'DR No.'
 
@@ -62,6 +143,11 @@ export default function OrderView() {
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="flex justify-end lg:col-span-2">
+        <Link to={back} className="btn btn-outline">
+          {quotation ? 'Back to quotations' : 'Back to orders'}
+        </Link>
+      </div>
       <div className="flex flex-wrap items-start justify-between gap-3 lg:col-start-1">
         <div className="grid gap-2">
           <h2 className="text-xl font-medium">{numberLabel} {data.order_number}</h2>
@@ -103,14 +189,11 @@ export default function OrderView() {
           {!quotation && (
             <OrderStatus order={data} orderId={id} onSaved={() => setReload((current) => current + 1)} canEdit={can(user, 'orders.update') && !closed} />
           )}
-          <Link to={back} className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">
-            {quotation ? 'Back to quotations' : 'Back to orders'}
-          </Link>
         </div>
       </div>
 
       {!quotation && (
-        <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-2">
           <OrderHistory order={data} />
         </aside>
       )}
@@ -128,24 +211,41 @@ export default function OrderView() {
                   <th className="px-4 py-3 font-medium">Warehouse</th>
                   <th className="px-4 py-3 font-medium">Internal code</th>
                   <th className="px-4 py-3 font-medium">Qty</th>
-                  {!quotation && <th className="px-4 py-3 font-medium">Updated qty</th>}
                   <th className="px-4 py-3 text-right font-medium">Unit price</th>
                   <th className="px-4 py-3 text-right font-medium">Amount</th>
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((item) => {
-                  const updated = workingItems.find((line) => line.material_id === item.material_id)
-                  const updatedQty = updated && updated.quantity !== item.quantity ? updated.quantity : '—'
+                {data.items.map((item) => (
+                  <tr key={item.material_id} className="border-b border-neutral-100">
+                    <td className="px-4 py-3 font-medium">{item.name}</td>
+                    <td className="px-4 py-3">{item.warehouse || '—'}</td>
+                    <td className="px-4 py-3">{item.internal_code || '—'}</td>
+                    <td className="px-4 py-3">{item.quantity}</td>
+                    <td className="px-4 py-3 text-right">{formatPesos(item.unit_price)}</td>
+                    <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>
+                  </tr>
+                ))}
+                {returnItems.length > 0 && (
+                  <tr className="border-y border-ink bg-sand">
+                    <td className="px-4 py-2 font-medium" colSpan={6}>Return / exchange</td>
+                  </tr>
+                )}
+                {returnItems.map((line) => {
+                  const earlier = data.items.find((item) => item.material_id === line.material_id)
+                  const amount = cents(line.quantity) * cents(line.unit_price)
+                  const quote = lineQuote(data.items, data.return_revision?.items || [], line)
                   return (
-                    <tr key={item.material_id} className="border-b border-neutral-100">
-                      <td className="px-4 py-3 font-medium">{item.name}</td>
-                      <td className="px-4 py-3">{item.warehouse || '—'}</td>
-                      <td className="px-4 py-3">{item.internal_code || '—'}</td>
-                      <td className="px-4 py-3">{item.quantity}</td>
-                      {!quotation && <td className="px-4 py-3">{updatedQty}</td>}
-                      <td className="px-4 py-3 text-right">{formatPesos(item.unit_price)}</td>
-                      <td className="px-4 py-3 text-right">{formatPesos(item.line_total)}</td>
+                    <tr key={`return-${line.material_id}`} className="border-b border-neutral-100">
+                      <td className="px-4 py-3 font-medium">
+                        <span className="block">{line.name}</span>
+                        {quote && <span className="mt-1 block text-xs font-normal text-neutral-600">{quote}</span>}
+                      </td>
+                      <td className="px-4 py-3">{line.warehouse || '—'}</td>
+                      <td className="px-4 py-3">{line.internal_code || '—'}</td>
+                      <td className="px-4 py-3">{earlier ? `${earlier.quantity} to ${line.quantity}` : line.quantity}</td>
+                      <td className="px-4 py-3 text-right">{formatPesos(line.unit_price)}</td>
+                      <td className="px-4 py-3 text-right">{line.quantity ? formatPesos(amount) : formatPesos(0)}</td>
                     </tr>
                   )
                 })}
@@ -154,10 +254,8 @@ export default function OrderView() {
           </div>
         </section>
 
-        {added.length > 0 && (
-          <p className="text-sm">
-            Added on an update: {added.map((line) => `${line.name} x ${line.quantity}`).join(', ')}
-          </p>
+        {!quotation && updateItems.length > 0 && changedLines(data.items, updateItems).length > 0 && (
+          <UpdatedMaterials original={data.items} latest={updateItems} />
         )}
 
         <div className="ml-auto flex w-fit flex-wrap justify-end gap-x-12 gap-y-2 text-sm">
