@@ -128,12 +128,13 @@ export function OrderStatus({ order, orderId, onSaved, canEdit }) {
 
 function splitReturn(order) {
   const source = order.working?.items?.length ? order.working.items : order.items
-  const originalIds = new Set((order.items || []).map((item) => String(item.material_id)))
+  const baseline = order.update_revision?.items?.length ? order.update_revision.items : order.items
+  const baselineIds = new Set((baseline || []).map((item) => String(item.material_id)))
   const returned = []
   const exchange = []
   for (const item of source) {
     const line = { material_id: String(item.material_id), quantity: String(item.quantity) }
-    if (originalIds.has(line.material_id)) returned.push(line)
+    if (baselineIds.has(line.material_id)) returned.push(line)
     else exchange.push(line)
   }
   return { returned, exchange }
@@ -269,7 +270,12 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
         <button type="submit" className="btn btn-primary w-fit" disabled={saving}>Save update</button>
       </form>
 
-      {Number(order.balance) > 0 && canPay && (
+      {order.update_revision && Number(order.update_bill?.balance) > 0 && canPay && (
+        <div className="border-t border-neutral-200 pt-4">
+          <UpdatedPaymentForm orderId={orderId} onSaved={onSaved} />
+        </div>
+      )}
+      {!order.update_revision && Number(order.balance) > 0 && canPay && (
         <form onSubmit={savePayment} className="grid max-w-sm gap-3 border-t border-neutral-200 pt-4 text-sm">
           <label htmlFor="payment-update" className="font-medium">Update paid amount</label>
           <input
