@@ -45,6 +45,7 @@ const SALES_COLUMNS = [
   ['total', 'Total'],
   ['paid_amount', 'Paid amount'],
   ['payment_updates', 'Payment updates'],
+  ['amount_returned', 'Amount returned'],
   ['balance', 'Balance'],
 ]
 
@@ -54,7 +55,7 @@ const ACCOUNTING_COLUMNS = [
   ['margin', 'Margin'],
 ]
 
-const MONEY_COLUMNS = new Set(['goods_total', 'delivery_fee', 'total', 'paid_amount', 'balance', 'cost_total', 'margin'])
+const MONEY_COLUMNS = new Set(['goods_total', 'delivery_fee', 'total', 'paid_amount', 'balance', 'cost_total', 'margin', 'amount_returned'])
 
 function queryString(filters) {
   const params = new URLSearchParams()
@@ -193,12 +194,16 @@ export default function Reports() {
                 <thead className="border-b border-neutral-200 text-xs tracking-wider uppercase">
                   <tr>
                     {columns.map(([key, label]) => <th key={key} className="py-3 pr-3 align-bottom font-medium whitespace-normal">{label}</th>)}
+                    <th className="py-3 pr-3 align-bottom font-medium whitespace-normal">Download Report</th>
                   </tr>
                 </thead>
                 <tbody>
                   {report.data.rows.map((row) => (
                     <tr key={row.order_number} className="border-b border-neutral-100">
                       {columns.map(([key]) => <td key={key} className="max-w-[14rem] py-3 pr-3 align-top break-words whitespace-normal">{showCell(row, key)}</td>)}
+                      <td className="py-3 pr-3 align-top whitespace-nowrap">
+                        <a className="underline decoration-brand-500 decoration-2 underline-offset-4" href={`/api/admin/reports/${kind}/orders/${row.id}/report.pdf`}>Download Report</a>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -207,7 +212,7 @@ export default function Reports() {
           )}
           <Pager page={report.data.page || page} total={report.data.total || 0} onPage={setPage} />
           <p className="mt-4 text-sm">
-            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Updates {formatPesos(report.data.totals.payment_updates)}. Balance {formatPesos(report.data.totals.balance)}.
+            {report.data.totals.order_count} {report.data.totals.order_count === 1 ? 'order' : 'orders'}. Items {formatPesos(report.data.totals.goods_total)}. Delivery {formatPesos(report.data.totals.delivery_fee)}. Total {formatPesos(report.data.totals.total)}. Paid {formatPesos(report.data.totals.paid_amount)}. Updates {formatPesos(report.data.totals.payment_updates)}. Returned {formatPesos(report.data.totals.amount_returned)}. Balance {formatPesos(report.data.totals.balance)}.
             {kind === 'accounting' && report.data.totals.cost_total != null && (
               <> Cost {formatPesos(report.data.totals.cost_total)}. Margin {formatPesos(report.data.totals.margin)}.</>
             )}

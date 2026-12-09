@@ -129,18 +129,18 @@ export function OrderStatus({ order, orderId, onSaved, canEdit }) {
   )
 }
 
+function currentReturnLines(order) {
+  if (order.return_revision?.items?.length) return order.return_revision.items
+  if (order.update_revision?.items?.length) return order.update_revision.items
+  return order.items || []
+}
+
 function splitReturn(order) {
-  const source = order.working?.items?.length ? order.working.items : order.items
-  const baseline = order.update_revision?.items?.length ? order.update_revision.items : order.items
-  const baselineIds = new Set((baseline || []).map((item) => String(item.material_id)))
-  const returned = []
-  const exchange = []
-  for (const item of source) {
-    const line = { material_id: String(item.material_id), quantity: String(item.quantity) }
-    if (baselineIds.has(line.material_id)) returned.push(line)
-    else exchange.push(line)
-  }
-  return { returned, exchange }
+  const returned = currentReturnLines(order).map((item) => ({
+    material_id: String(item.material_id),
+    quantity: String(item.quantity),
+  }))
+  return { returned, exchange: [] }
 }
 
 export function ReturnForm({ order, orderId, onSaved }) {
@@ -178,12 +178,10 @@ export function ReturnForm({ order, orderId, onSaved }) {
     <form onSubmit={save} className="grid gap-5">
       <div className="grid gap-3">
         <h4 className="font-medium">Return</h4>
-        <p className="text-sm text-neutral-600">The original order stays as it was saved. Reduce or raise the quantity here.</p>
         <LineEditor lines={returned} setLines={setReturned} materials={materials} />
       </div>
       <div className="grid gap-3 border-t border-neutral-200 pt-4">
         <h4 className="font-medium">Exchange</h4>
-        <p className="text-sm text-neutral-600">Select the material that replaces what was returned. A higher or lower price is quoted on the update and in the history.</p>
         <LineEditor lines={exchange} setLines={setExchange} materials={materials} addLabel="Select material" />
       </div>
       <label className="grid gap-2 text-sm">
