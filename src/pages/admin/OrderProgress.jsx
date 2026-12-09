@@ -292,6 +292,51 @@ export function UpdateForm({ order, orderId, onSaved, canPay }) {
   )
 }
 
+export function UpdatedPaymentForm({ orderId, onSaved }) {
+  const [amount, setAmount] = useState('')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  async function save(event) {
+    event.preventDefault()
+    const typed = amount.trim()
+    const value = Number(typed)
+    if (!typed || Number.isNaN(value) || value <= 0) {
+      setError('Enter the amount received.')
+      return
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await apiPost(`/api/admin/orders/${orderId}/updated-payment`, { amount: value })
+      onSaved()
+    } catch (err) {
+      setError(err.message || 'The payment could not be saved.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid max-w-sm gap-3 text-sm">
+      <label htmlFor="updated-payment" className="font-medium">Update paid amount</label>
+      <input
+        id="updated-payment"
+        className="input"
+        type="text"
+        inputMode="decimal"
+        value={amount}
+        onChange={(event) => setAmount(event.target.value)}
+        placeholder="Amount received now"
+      />
+      <p className="text-neutral-600">This is added to the balance left. The original paid amount stays as it is.</p>
+      {error && <p className="text-red-600">{error}</p>}
+      <button type="submit" className="btn btn-primary w-fit" disabled={saving}>
+        {saving ? 'Saving…' : 'Update payment'}
+      </button>
+    </form>
+  )
+}
+
 export function ReturnRefundForm({ orderId, balanceLeft, onSaved }) {
   const [amount, setAmount] = useState('')
   const [error, setError] = useState('')

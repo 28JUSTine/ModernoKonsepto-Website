@@ -10,7 +10,7 @@ import { paymentLabel } from '../../lib/payment'
 import { can } from '../../lib/roles'
 import { apiPatch } from '../../lib/api'
 import OrderForm from './OrderForm'
-import { OrderHistory, OrderStatus, ReturnForm, ReturnRefundForm, UpdateForm } from './OrderProgress'
+import { OrderHistory, OrderStatus, ReturnForm, ReturnRefundForm, UpdateForm, UpdatedPaymentForm } from './OrderProgress'
 
 const SCOPE_LABELS = {
   materials: 'Materials',
@@ -283,6 +283,9 @@ export default function OrderView() {
           <div className="grid gap-3">
             <MaterialSection title="Updated Materials" original={data.items} latest={updateItems} />
             {data.update_bill && <OrderBill bill={data.update_bill} updates={updates} quotation={quotation} />}
+            {Number(data.update_bill?.balance) > 0 && can(user, 'orders.balance') && (
+              <UpdatedPaymentForm orderId={id} onSaved={refresh} />
+            )}
             {canPrint && (
               <p className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
                 <PrintLink href={`/api/admin/orders/${id}/updated-sales-order.pdf`}>Updated sales order</PrintLink>
