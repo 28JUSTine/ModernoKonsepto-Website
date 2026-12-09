@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 function materialLabel(item) {
   const shade = item.shade ? ` — ${item.shade}` : ''
@@ -34,9 +34,37 @@ function groupMaterials(materials) {
 export default function MaterialPicker({ materials, value, onChange, disabled, lineNumber }) {
   const groups = useMemo(() => groupMaterials(materials), [materials])
   const selected = materials.find((item) => String(item.id) === String(value))
+  const box = useRef(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [categoryName, setCategoryName] = useState('')
+  const [menuStyle, setMenuStyle] = useState(null)
+
+  function placeMenu() {
+    const rect = box.current?.getBoundingClientRect()
+    if (!rect) return
+    const spaceBelow = window.innerHeight - rect.bottom
+    const openUp = spaceBelow < 220 && rect.top > spaceBelow
+    setMenuStyle({
+      position: 'fixed',
+      left: rect.left,
+      width: rect.width,
+      zIndex: 70,
+      top: openUp ? 'auto' : rect.bottom + 4,
+      bottom: openUp ? window.innerHeight - rect.top + 4 : 'auto',
+    })
+  }
+
+  useEffect(() => {
+    if (!open) return undefined
+    placeMenu()
+    window.addEventListener('scroll', placeMenu, true)
+    window.addEventListener('resize', placeMenu)
+    return () => {
+      window.removeEventListener('scroll', placeMenu, true)
+      window.removeEventListener('resize', placeMenu)
+    }
+  }, [open])
 
   const needle = query.trim().toLowerCase()
   const matches = needle
@@ -52,7 +80,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={box}>
       <input
         className="input"
         aria-label={`Material ${lineNumber}`}
@@ -60,6 +88,7 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
         disabled={disabled}
         value={open ? query : (selected ? materialLabel(selected) : '')}
         onFocus={() => {
+          placeMenu()
           setOpen(true)
           setQuery('')
           setCategoryName('')
@@ -71,8 +100,8 @@ export default function MaterialPicker({ materials, value, onChange, disabled, l
         }}
         onBlur={() => setOpen(false)}
       />
-      {open && !disabled && (
-        <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-lg">
+      {open && !disabled && menuStyle && (
+        <div className="max-h-64 overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-lg" style={menuStyle}>
           {needle && matches.length === 0 && (
             <p className="px-3 py-2 text-sm text-neutral-600">No materials match that search.</p>
           )}

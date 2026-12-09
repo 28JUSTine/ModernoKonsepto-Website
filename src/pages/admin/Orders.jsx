@@ -42,6 +42,7 @@ export default function Orders({ kind = 'order' }) {
                 {!quotation && <th className="py-3 pr-4 font-medium">Paid amount</th>}
                 {!quotation && <th className="py-3 pr-4 font-medium">Balance</th>}
                 {!quotation && <th className="py-3 pr-4 font-medium">Payment status</th>}
+                {!quotation && <th className="py-3 pr-4 font-medium">Status</th>}
                 {((!quotation && canSell) || (quotation && canPrintQuote)) && <th className="py-3 font-medium">Documents</th>}
               </tr>
             </thead>
@@ -63,6 +64,11 @@ export default function Orders({ kind = 'order' }) {
                     <td className="py-3 pr-4">{order.balance == null ? formatPesos(0) : formatPesos(order.balance)}</td>
                   )}
                   {!quotation && <td className="py-3 pr-4">{paymentLabel(order.payment_status)}</td>}
+                  {!quotation && (
+                    <td className="py-3 pr-4">
+                      {order.fulfillment_status === 'complete' ? 'Complete' : order.fulfillment_status === 'cancelled' ? 'Cancelled' : 'Ongoing'}
+                    </td>
+                  )}
                   {!quotation && canSell && (
                     <td className="py-3">
                       <span className="flex flex-wrap gap-x-2 gap-y-1">

@@ -21,7 +21,7 @@ function wholeQuantity(value) {
   return quantity
 }
 
-export default function OrderForm({ kind = 'order' }) {
+export default function OrderForm({ kind = 'order', embedded = false, onSaved }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -177,7 +177,8 @@ export default function OrderForm({ kind = 'order' }) {
       const base = quotation ? '/api/admin/quotations' : '/api/admin/orders'
       if (id) await apiPut(`${base}/${id}`, body)
       else await apiPost(base, body)
-      navigate(quotation ? '/admin/orders/quotations' : '/admin/orders')
+      if (onSaved) onSaved()
+      else navigate(quotation ? '/admin/orders/quotations' : '/admin/orders')
     } catch (err) {
       setFormError(err.message || 'The order could not be saved.')
     } finally {
@@ -187,16 +188,18 @@ export default function OrderForm({ kind = 'order' }) {
 
   return (
     <form onSubmit={save} className="grid max-w-3xl gap-5" noValidate>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-medium">
-          {id
-            ? (orderNumber ? `${quotation ? 'Quote No.' : 'DR No.'} ${orderNumber}` : (quotation ? 'Edit quotation' : 'Edit order'))
-            : (quotation ? 'Create quotation' : 'New order')}
-        </h2>
-        <Link to={quotation ? '/admin/orders/quotations' : '/admin/orders'} className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">
-          {quotation ? 'Back to quotations' : 'Back to orders'}
-        </Link>
-      </div>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-medium">
+            {id
+              ? (orderNumber ? `${quotation ? 'Quote No.' : 'DR No.'} ${orderNumber}` : (quotation ? 'Edit quotation' : 'Edit order'))
+              : (quotation ? 'Create quotation' : 'New order')}
+          </h2>
+          <Link to={quotation ? '/admin/orders/quotations' : '/admin/orders'} className="text-sm underline decoration-brand-500 decoration-2 underline-offset-4">
+            {quotation ? 'Back to quotations' : 'Back to orders'}
+          </Link>
+        </div>
+      )}
 
       <Field label="Customer name" name="customer-name" required>
         <input id="customer-name" className="input" value={customerName} onChange={(event) => setCustomerName(event.target.value)} disabled={readOnly} required />
