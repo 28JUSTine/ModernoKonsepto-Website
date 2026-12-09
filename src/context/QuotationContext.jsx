@@ -86,6 +86,11 @@ export function QuotationProvider({ children }) {
     setItems((current) => [...current.filter((row) => row.slug !== next.slug), next])
   }
 
+  function setQuantity(slug, quantity) {
+    const next = Math.max(1, Number(quantity) || 1)
+    setItems((current) => current.map((row) => (row.slug === slug ? { ...row, quantity: next } : row)))
+  }
+
   function removeItem(slug) {
     setItems((current) => current.filter((row) => row.slug !== slug))
   }
@@ -95,7 +100,7 @@ export function QuotationProvider({ children }) {
   }
 
   return (
-    <QuotationContext.Provider value={{ items, addItem, chooseItem, removeItem, hasItem }}>
+    <QuotationContext.Provider value={{ items, addItem, chooseItem, setQuantity, removeItem, hasItem }}>
       {children}
     </QuotationContext.Provider>
   )
